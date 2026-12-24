@@ -662,7 +662,8 @@ const SumDashboard = () => {
                                                         </p>
                                                     </div>
                                                     <span className="text-[13px] font-semibold text-[#1677ff]">
-                                                        {customer.total.toLocaleString()}
+                                                        {customer.total.toLocaleString('en-US')}
+                                                        {/* {customer.total.toLocaleString('vi-VN')} */} 
                                                     </span>
                                                 </div>
                                             )
