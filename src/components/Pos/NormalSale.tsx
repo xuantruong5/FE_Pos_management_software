@@ -471,7 +471,7 @@ const Normalsale = () => {
     const [showSellerDropdown, setShowSellerDropdown] = useState(false);// mo cho nguoi ban
     const [selectedSeller, setSelectedSeller] = useState("tramy"); // mo cho nguoi ban 
     const [showPaymentDropdown, setShowPaymentDropdown] = useState(false); // cho ban truc tiep hay gian tiep 
-    const [selectedSalesType, setSelectedSalesType] = useState(null);// cho ban truc tiep hay gian tiep 
+    const [selectedSalesType, setSelectedSalesType] = useState<string | null>(null);// cho ban truc tiep hay gian tiep 
     const [showChannelModal, setShowChannelModal] = useState(false);
 
     const [currentTime, setCurrentTime] = useState(new Date()); // lấy ngày giờ

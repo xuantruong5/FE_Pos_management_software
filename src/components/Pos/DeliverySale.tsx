@@ -872,31 +872,31 @@ const Deliverysale = () => {
                                             <div className="flex items-center gap-3">
                                                 <span className="font-medium">Kích thước:</span>
                                                 {(["length", "width", "height"] as const).map((field, i) => (
-    <div key={field} className="flex items-center gap-2">
-        <div className="border-b border-gray-300 w-[120px]">
-            <input
-                type="text"
-                value={packages[0]?.[field] ?? ""}
-                onChange={(e) => {
-                    const newPackages = [...packages];
+                                                    <div key={field} className="flex items-center gap-2">
+                                                        <div className="border-b border-gray-300 w-[120px]">
+                                                            <input
+                                                                type="text"
+                                                                value={packages[0]?.[field] ?? ""}
+                                                                onChange={(e) => {
+                                                                    const newPackages = [...packages];
 
-                    newPackages[0] = {
-                        ...newPackages[0],
-                        [field]: e.target.value,
-                    };
+                                                                    newPackages[0] = {
+                                                                        ...newPackages[0],
+                                                                        [field]: e.target.value,
+                                                                    };
 
-                    setPackages(newPackages);
-                }}
-                className="w-full outline-none text-center py-2"
-                placeholder="10"
-            />
-        </div>
+                                                                    setPackages(newPackages);
+                                                                }}
+                                                                className="w-full outline-none text-center py-2"
+                                                                placeholder="10"
+                                                            />
+                                                        </div>
 
-        {i !== 2 && (
-            <span className="text-gray-500">×</span>
-        )}
-    </div>
-))}
+                                                        {i !== 2 && (
+                                                            <span className="text-gray-500">×</span>
+                                                        )}
+                                                    </div>
+                                                ))}
                                                 <select className="outline-none bg-transparent">
                                                     <option>cm</option>
                                                     <option>m</option>
