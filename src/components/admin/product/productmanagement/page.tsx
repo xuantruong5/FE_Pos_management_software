@@ -1,11 +1,262 @@
 "use client";
 
-import { Search, SlidersHorizontal, Plus, ChevronDown, FileUp, FileDown, List, Settings, CircleHelp, ChevronRight, CalendarDays, Trash2, Copy, PencilLine, Printer, Ellipsis, FileInput, X, ChevronUp, Info, Image as ImageIcon, Check, Tag, FileSymlink, PrinterCheck, Download, MoreHorizontal, } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import { Search, SlidersHorizontal, Plus, ChevronDown, FileUp, FileDown, List, Settings, CircleHelp, ChevronRight, CalendarDays, Trash2, Copy, PencilLine, Printer, Ellipsis, FileInput, X, ChevronUp, Info, Image as ImageIcon, Check, Tag, FileSymlink, PrinterCheck, Download, MoreHorizontal, RefreshCw, } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import AddProduct from "../model/add";
+import AddDV from "../model/addDV";
+import AddCombo from "../model/addCombo";
+import { apiFetch } from "@/lib/api";
+import { getToken, removeToken } from "@/lib/auth";
+
+interface ApiProductRecord {
+    id: number;
+    id_category: number | null;
+    id_store: number;
+    id_brand: number | null;
+    loai_hang: string;
+    ten_san_pham: string;
+    ma_san_pham: string;
+    ma_vach: string | null;
+    hinh_anh: string | null;
+    trong_luong: string | number | null;
+    gia_nhap_cuoi: string | number | null;
+    gia_von: string | number | null;
+    gia_ban: string | number | null;
+    ban_chay: number;
+    khach_dat: number;
+    trang_thai: number;
+    created_at: string;
+    updated_at: string;
+    ten_danh_muc: string | null;
+    ten_thuong_hieu: string | null;
+}
+
+interface ApiProductInventory {
+    id_product: number;
+    so_luong_ton: string | number;
+    ton_kho_toi_thieu: string | number;
+    ton_kho_toi_da: string | number;
+}
+
+interface ApiProductSalesChannel {
+    id_product: number;
+    id_sales_channel: number;
+    channel_name: string;
+}
+
+interface ApiProductPrice {
+    id: number;
+    id_price_list: number;
+    id_product: number;
+    don_gia: string | number;
+    created_at: string;
+    updated_at: string;
+    ten_bang_gia: string;
+}
+
+interface ProductsApiResponse {
+    success?: boolean;
+    status?: boolean;
+    message: string;
+    id_store?: number;
+    id_branch?: number;
+    data?: ApiProductRecord[];
+    inventory?: ApiProductInventory[];
+    sales_channels?: ApiProductSalesChannel[];
+    variants?: Record<string, unknown>[];
+    prices?: ApiProductPrice[];
+    units?: Record<string, unknown>[];
+}
+
+function isAuthErrorMessage(message?: string): boolean {
+    if (!message) return false;
+    const normalized = message.toLowerCase();
+    return (
+        normalized.includes("unauthenticated") ||
+        normalized.includes("đăng nhập") ||
+        normalized.includes("token")
+    );
+}
+
+interface ProductItem {
+    id: number;
+    categoryId: number | null;
+    storeId: number;
+    brandId: number | null;
+    image: string;
+    images: string[];
+    code: string;
+    barcode: string;
+    name: string;
+    group: string;
+    type: string;
+    rawType: string;
+    salesChannels: string[];
+    salePrice: number;
+    costPrice: number;
+    lastImportPrice: number;
+    prices: ApiProductPrice[];
+    brand: string;
+    stock: number;
+    location: string;
+    weight: number;
+    ordered: number;
+    createdAt: string;
+    rawCreatedAt: string;
+    expectedOut: string;
+    minStock: number;
+    maxStock: number;
+    status: string;
+    rawStatus: number;
+    isBestSeller: boolean;
+}
+
+interface ProductGroupOption {
+    id: string;
+    categoryId: number | null;
+    name: string;
+    count: number;
+    children: ProductGroupOption[];
+}
+
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+    hang_hoa: "Hàng hóa",
+    dich_vu: "Dịch vụ",
+    combo: "Combo - đóng gói",
+    combo_dong_goi: "Combo - đóng gói",
+};
+
+function resolveImageUrl(path: string | null): string {
+    if (!path) return "";
+    if (
+        path.startsWith("http://") ||
+        path.startsWith("https://") ||
+        path.startsWith("data:") ||
+        path.startsWith("blob:") ||
+        path.startsWith("/")
+    ) {
+        return path;
+    }
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+    const origin = apiUrl.replace(/\/api\/?$/, "").replace(/\/$/, "");
+    return origin ? `${origin}/${path.replace(/^\//, "")}` : path;
+}
+
+function formatCreatedAt(value: string): string {
+    if (!value) return "";
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    if (!match) return value;
+    const [, year, month, day, hour, minute] = match;
+    return hour && minute
+        ? `${day}/${month}/${year} ${hour}:${minute}`
+        : `${day}/${month}/${year}`;
+}
+
+function toNumber(value: string | number | null | undefined): number {
+    if (value === null || value === undefined || value === "") return 0;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function mapProductsResponse(response: ProductsApiResponse): {
+    products: ProductItem[];
+    groups: ProductGroupOption[];
+    branchId: number;
+} {
+    const inventoryByProduct = new Map<number, ApiProductInventory>();
+    for (const inv of response.inventory ?? []) {
+        inventoryByProduct.set(inv.id_product, inv);
+    }
+
+    const channelsByProduct = new Map<number, string[]>();
+    for (const ch of response.sales_channels ?? []) {
+        const existing = channelsByProduct.get(ch.id_product) ?? [];
+        if (ch.channel_name && !existing.includes(ch.channel_name)) {
+            existing.push(ch.channel_name);
+        }
+        channelsByProduct.set(ch.id_product, existing);
+    }
+
+    const pricesByProduct = new Map<number, ApiProductPrice[]>();
+    for (const price of response.prices ?? []) {
+        const existing = pricesByProduct.get(price.id_product) ?? [];
+        existing.push(price);
+        pricesByProduct.set(price.id_product, existing);
+    }
+
+    const mappedProducts: ProductItem[] = (response.data ?? []).map((item) => {
+        const inv = inventoryByProduct.get(item.id);
+        const imageUrl = resolveImageUrl(item.hinh_anh);
+        const groupName = item.ten_danh_muc?.trim() || "Chưa phân loại";
+
+        return {
+            id: item.id,
+            categoryId: item.id_category,
+            storeId: item.id_store,
+            brandId: item.id_brand,
+            image: imageUrl,
+            images: imageUrl ? [imageUrl] : [],
+            code: item.ma_san_pham || "",
+            barcode: item.ma_vach || "",
+            name: item.ten_san_pham || "",
+            group: groupName,
+            type: PRODUCT_TYPE_LABELS[item.loai_hang] || item.loai_hang || "Hàng hóa",
+            rawType: item.loai_hang || "hang_hoa",
+            salesChannels: channelsByProduct.get(item.id) ?? [],
+            salePrice: toNumber(item.gia_ban),
+            costPrice: toNumber(item.gia_von),
+            lastImportPrice: toNumber(item.gia_nhap_cuoi),
+            prices: pricesByProduct.get(item.id) ?? [],
+            brand: item.ten_thuong_hieu || "",
+            stock: toNumber(inv?.so_luong_ton),
+            location: "",
+            weight: toNumber(item.trong_luong),
+            ordered: toNumber(item.khach_dat),
+            createdAt: formatCreatedAt(item.created_at),
+            rawCreatedAt: item.created_at || "",
+            expectedOut: "",
+            minStock: toNumber(inv?.ton_kho_toi_thieu),
+            maxStock: toNumber(inv?.ton_kho_toi_da),
+            status: item.trang_thai === 1 ? "Đang kinh doanh" : "Ngừng kinh doanh",
+            rawStatus: item.trang_thai,
+            isBestSeller: item.ban_chay === 1,
+        };
+    });
+
+    const groupMap = new Map<string, ProductGroupOption>();
+    for (const product of mappedProducts) {
+        const key =
+            product.categoryId !== null
+                ? `cat-${product.categoryId}`
+                : `name-${product.group}`;
+        const existing = groupMap.get(key);
+        if (existing) {
+            existing.count += 1;
+        } else {
+            groupMap.set(key, {
+                id: key,
+                categoryId: product.categoryId,
+                name: product.group,
+                count: 1,
+                children: [],
+            });
+        }
+    }
+
+    return {
+        products: mappedProducts,
+        groups: Array.from(groupMap.values()),
+        branchId: response.id_branch || 1,
+    };
+}
+
+
 
 const Product = () => {
+    const router = useRouter();
     const columns = [
         "Hình ảnh",
         "Mã hàng",
@@ -38,6 +289,10 @@ const Product = () => {
     const [createdTime, setCreatedTime] = useState("all");
     const [directSale, setDirectSale] = useState("all");
     const [salesChannel, setSalesChannel] = useState("all");
+    const [productTypeFilter, setProductTypeFilter] = useState("");
+    const [statusFilter, setStatusFilter] = useState("Hàng đang kinh doanh");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [groupSearch, setGroupSearch] = useState("");
 
 
     const [fromDate, setFromDate] = useState("");
@@ -57,534 +312,184 @@ const Product = () => {
     const [createdFromDate, setCreatedFromDate] = useState("");
     const [createdToDate, setCreatedToDate] = useState("");
 
-
-    const groups = [
-        {
-            id: "food",
-            name: "Bánh, kẹo, snack",
-            count: 4,
-            children: [
-                { id: "cake", name: "Bánh", count: 2 },
-                { id: "candy", name: "Kẹo", count: 1 },
-                { id: "snack", name: "Snack", count: 1 },
-            ],
-        },
-        {
-            id: "personal",
-            name: "Chăm sóc cá nhân",
-            count: 4,
-            children: [
-                { id: "shampoo", name: "Dầu gội", count: 2 },
-                { id: "skincare", name: "Chăm sóc da", count: 2 },
-            ],
-        },
-        {
-            id: "home",
-            name: "Chăm sóc nhà cửa",
-            count: 3,
-            children: [
-                { id: "detergent", name: "Nước giặt", count: 2 },
-                { id: "cleaning", name: "Đồ vệ sinh", count: 1 },
-            ],
-        },
-        {
-            id: "pet",
-            name: "Chăm sóc thú cưng",
-            count: 1,
-            children: [
-                { id: "pet-food", name: "Đồ ăn thú cưng", count: 1 },
-                { id: "pet-clothes", name: "Đồ dùng thú cưng", count: 1 },
-            ],
-        },
-        {
-            id: "gia dụng",
-            name: "nhà bếp ",
-            count: 1,
-            children: [
-                { id: "pet-food", name: "Đồ ăn thú cưng", count: 1 },
-                { id: "pet-clothes", name: "Đồ dùng thú cưng", count: 1 },
-            ],
-        },
-    ];
-
-    const products = [
-        {
-            id: 1,
-            image: "https://ann.com.vn/image/combo-5-hop-tam-chi-nha-khoa-ve-sinh-rang-mieng-dental-flossers-hop-50-2.png",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10223908180",
-            barcode: "",
-            name: "Tăm chỉ Amita (gói 50 que)",
-            group: "Chỉ, tăm nha khoa",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 2,
-            image: "https://dehanoi.vn/wp-content/uploads/2024/03/bd122252-5a7c-400e-a17b-d6132ffcaa52.jpg",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10223525751",
-            barcode: "",
-            name: "Thịt dê nạc",
-            group: "Các loại thịt khác",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 3,
-            image: "🧴",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021024676802",
-            barcode: "",
-            name: "Xịt chống muỗi trẻ em",
-            group: "Diệt chuột, côn trùng",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 4,
-            image: "🐟",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021023987836",
-            barcode: "",
-            name: "Khô cá lóc non sông Đốc Cà Mau hút chân không 500gram",
-            group: "Thực phẩm sơ chế, tẩm ướp",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 5,
-            image: "🌱",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021023976409",
-            barcode: "",
-            name: "Sen đá trung",
-            group: "Hạt giống, cây con",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 6,
-            image: "🍬",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021023769752",
-            barcode: "",
-            name: "Kẹo dẻo cốt trái cây xoài xanh 300g x 24gói",
-            group: "Kẹo dẻo, kẹo marshmallow",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 7,
-            image: "🥛",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021022915952",
-            barcode: "",
-            name: "Sữa đặc có đường Ông Thọ trắng nhãn vàng lon 380g",
-            group: "Sữa đặc",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 8,
-            image: "🥝",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "1021022832795",
-            barcode: "",
-            name: "Kiwi vàng New Zealand khay 3,5kg",
-            group: "Trái cây",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 9,
-            image: "🥟",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "101381421291",
-            barcode: "8934637514987",
-            name: "Sủi cảo tôm thịt Cholimex 300g",
-            group: "Hoành thánh, bánh xếp, há cảo, sủi cảo",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "Cholimex",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 10,
-            image: "🍱",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10138153516",
-            barcode: "",
-            name: "Khay đá silicon có nắp 14 viên 213",
-            group: "Hộp đựng thực phẩm",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 11,
-            image: "🍞",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10137863505",
-            barcode: "8938502525641",
-            name: "Bánh bao Thọ Phát trái đào 240g",
-            group: "Bánh bao, bánh mì, pizza",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "Thọ Phát",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 12,
-            image: "🎨",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10137406670",
-            barcode: "",
-            name: "Màu dạ acrylic 60 màu",
-            group: "Văn phòng phẩm khác",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 13,
-            image: "🐟",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10137340627",
-            barcode: "",
-            name: "Sealect cá ngừ xắt lát ngâm dầu đậu nành 165g",
-            group: "Thủy sản hộp",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "Sealect",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 14,
-            image: "🍋",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136999639",
-            barcode: "",
-            name: "Sả tươi 500gr",
-            group: "Rau gia vị, rau thơm",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 15,
-            image: "🍮",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136761804",
-            barcode: "",
-            name: "Kẹo thạch Zai Zai Đức Hạnh 1 túi 700g loại cây dài",
-            group: "Rau câu, thạch",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 16,
-            image: "🧃",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136747981",
-            barcode: "",
-            name: "Nước nghệ Hàn Quốc Curcumin",
-            group: "Bột nghệ, viên nghệ",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 17,
-            image: "🍪",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136747982",
-            barcode: "",
-            name: "Bánh quy bơ hộp thiếc",
-            group: "Bánh quy",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 18,
-            image: "🧼",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136747983",
-            barcode: "",
-            name: "Nước rửa tay diệt khuẩn",
-            group: "Chăm sóc cá nhân",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 19,
-            image: "🧽",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136747984",
-            barcode: "",
-            name: "Miếng rửa chén đa năng",
-            group: "Đồ vệ sinh",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-        {
-            id: 20,
-            image: "🐶",
-            images: [
-                "https://ann.com.vn/image/staff.png",
-            ],
-            code: "10136747985",
-            barcode: "",
-            name: "Thức ăn cho chó trưởng thành",
-            group: "Đồ ăn thú cưng",
-            type: "Hàng hóa",
-            salePrice: 0,
-            costPrice: 0,
-            brand: "",
-            stock: 0,
-            location: "",
-            ordered: 0,
-            createdAt: "17/08/2026",
-            expectedOut: "",
-            minStock: 0,
-            maxStock: 0,
-            status: "Đang kinh doanh",
-        },
-    ];
+    // Dữ liệu từ API /products
+    const [products, setProducts] = useState<ProductItem[]>([]);
+    const [groups, setGroups] = useState<ProductGroupOption[]>([]);
+    const [branchId, setBranchId] = useState<number>(1);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [errorMessage, setErrorMessage] = useState<string>("");
 
     // làm món hàng yêu thích 
-    // const [favorites, setFavorites] = useState<number[]>([]);
     const [bestSellerIds, setBestSellerIds] = useState<number[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
 
+    const loadProducts = useCallback(async () => {
+        const token = getToken();
+        if (!token) {
+            router.replace("/auth/login");
+            return;
+        }
+
+        let redirecting = false;
+        try {
+            setLoading(true);
+            setErrorMessage("");
+            const response = await apiFetch<ProductsApiResponse>("products", {
+                method: "GET",
+            });
+
+            if (response.status === false || response.success === false) {
+                if (response.status === false || isAuthErrorMessage(response.message)) {
+                    redirecting = true;
+                    removeToken();
+                    router.replace("/auth/login");
+                    return;
+                }
+                throw new Error(response.message || "Không thể tải danh sách sản phẩm");
+            }
+
+            const result = mapProductsResponse(response);
+            setProducts(result.products);
+            setGroups(result.groups);
+            setBranchId(result.branchId);
+            setBestSellerIds(
+                result.products.filter((item) => item.isBestSeller).map((item) => item.id)
+            );
+        } catch (error) {
+            if (error instanceof Error && isAuthErrorMessage(error.message)) {
+                redirecting = true;
+                removeToken();
+                router.replace("/auth/login");
+                return;
+            }
+            setErrorMessage(
+                error instanceof Error ? error.message : "Không thể tải danh sách sản phẩm"
+            );
+        } finally {
+            if (!redirecting) {
+                setLoading(false);
+            }
+        }
+    }, [router]);
+
+    useEffect(() => {
+        loadProducts();
+    }, [loadProducts]);
+
+    const filteredGroups = useMemo(() => {
+        const keyword = groupSearch.trim().toLowerCase();
+        if (!keyword) return groups;
+        return groups.filter((group) =>
+            group.name.toLowerCase().includes(keyword)
+        );
+    }, [groups, groupSearch]);
+
+    const filteredProducts = useMemo(() => {
+        const keyword = searchTerm.trim().toLowerCase();
+
+        return products.filter((product) => {
+            if (keyword) {
+                const matchesSearch =
+                    product.name.toLowerCase().includes(keyword) ||
+                    product.code.toLowerCase().includes(keyword) ||
+                    product.barcode.toLowerCase().includes(keyword);
+                if (!matchesSearch) return false;
+            }
+
+            if (selectedGroups.length > 0) {
+                const productGroupKey =
+                    product.categoryId !== null
+                        ? `cat-${product.categoryId}`
+                        : `name-${product.group}`;
+                if (!selectedGroups.includes(productGroupKey)) return false;
+            }
+
+            const normalizedStockFilter = stockFilter.trim();
+            if (normalizedStockFilter === "Dưới mức định tồn") {
+                if (!(product.stock < product.minStock)) return false;
+            } else if (normalizedStockFilter === "Vượt mức định tồn") {
+                if (!(product.maxStock > 0 && product.stock > product.maxStock)) return false;
+            } else if (normalizedStockFilter === "Còn hàng trong kho") {
+                if (!(product.stock > 0)) return false;
+            } else if (normalizedStockFilter === "Hết hàng trong kho") {
+                if (!(product.stock <= 0)) return false;
+            }
+
+            if (productTypeFilter) {
+                if (productTypeFilter === "hang-hoa" && product.rawType !== "hang_hoa") {
+                    return false;
+                }
+                if (productTypeFilter === "dich-vu" && product.rawType !== "dich_vu") {
+                    return false;
+                }
+                if (
+                    productTypeFilter === "combo-dong-goi" &&
+                    product.rawType !== "combo" &&
+                    product.rawType !== "combo_dong_goi"
+                ) {
+                    return false;
+                }
+            }
+
+            if (salesChannel === "yes" && product.salesChannels.length === 0) {
+                return false;
+            }
+            if (salesChannel === "no" && product.salesChannels.length > 0) {
+                return false;
+            }
+
+            if (statusFilter === "Hàng đang kinh doanh" && product.rawStatus !== 1) {
+                return false;
+            }
+            if (statusFilter === "Hàng ngừng kinh doanh" && product.rawStatus === 1) {
+                return false;
+            }
+
+            if (createdTime === "custom" && createdFromDate && createdToDate && product.rawCreatedAt) {
+                const createdDateOnly = product.rawCreatedAt.slice(0, 10);
+                if (createdDateOnly < createdFromDate || createdDateOnly > createdToDate) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }, [
+        products,
+        searchTerm,
+        selectedGroups,
+        stockFilter,
+        productTypeFilter,
+        salesChannel,
+        statusFilter,
+        createdTime,
+        createdFromDate,
+        createdToDate,
+    ]);
 
     // làm trang 
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const totalItems = products.length;
-    const totalPages = Math.ceil(totalItems / pageSize);
+    const totalItems = filteredProducts.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = Math.min(startIndex + pageSize, totalItems);
-    const currentProducts = products.slice(startIndex, endIndex);
+    const currentProducts = filteredProducts.slice(startIndex, endIndex);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [
+        searchTerm,
+        selectedGroups,
+        stockFilter,
+        productTypeFilter,
+        salesChannel,
+        statusFilter,
+        createdTime,
+        createdFromDate,
+        createdToDate,
+    ]);
 
     // của chi tiết 
     const [activeTab, setActiveTab] = useState("info");
@@ -680,7 +585,7 @@ const Product = () => {
         } else {
             setProductImages([]);
         }
-    }, [selectedProduct]);
+    }, [selectedProduct, products]);
 
     // đơn vị tính 
     // const [baseUnit, setBaseUnit] = useState("");
@@ -717,6 +622,10 @@ const Product = () => {
 
     const [showProductModal, setShowProductModal] = useState(false);
 
+    const [showProductDVModal, setShowProductDVModal] = useState(false);
+
+    const [showProductComboModal, setShowProductComboModal] = useState(false);
+
     return (
         <div className="min-h-screen ">
             <div className="px-30">
@@ -734,7 +643,7 @@ const Product = () => {
                             <div className="w-full h-[40px] border border-gray-300 rounded-lg flex items-center px-3 bg-white">
                                 <Search size={21} className="text-gray-500 mr-2" />
 
-                                <input type="text" placeholder="Theo mã, tên hàng"
+                                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Theo mã, tên hàng"
                                     className="flex-1 outline-none text-[16px] text-gray-700 placeholder:text-gray-400" />
 
                                 <button type="button" onClick={() => setShowFilter(!showFilter)}
@@ -748,7 +657,7 @@ const Product = () => {
                                 <div className="absolute top-[46px] left-0 w-full bg-white rounded-lg shadow-lg border border-gray-200 z-[100]" >
                                     {/* Nội dung */}
                                     <div className="p-4">
-                                        <input type="text" placeholder="Theo mã, tên hàng"
+                                        <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Theo mã, tên hàng"
                                             className="w-full h-[40px] px-3 mb-[10px] border border-gray-300 rounded-lg outline-none text-[15px] focus:border-blue-500" />
                                         <input type="text" placeholder="Theo ghi chú, mô tả đặt hàng"
                                             className="w-full h-[40px] px-3 border border-gray-300 rounded-lg outline-none text-[15px] focus:border-blue-500" />
@@ -757,7 +666,7 @@ const Product = () => {
 
                                     {/* Footer */}
                                     <div className="border-t border-gray-200 p-3 flex justify-end">
-                                        <button type="button"
+                                        <button type="button" onClick={() => setShowFilter(false)}
                                             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg" >
                                             Tìm kiếm
                                         </button>
@@ -838,10 +747,10 @@ const Product = () => {
                                     <div onClick={() => setShowProductModal(true)} className="px-4 py-4 hover:bg-[#f1f2f4] cursor-pointer mt-2">
                                         Hàng hóa
                                     </div>
-                                    <div className="px-4 py-4 hover:bg-[#f1f2f4] cursor-pointer">
+                                    <div onClick={() => setShowProductDVModal(true)} className="px-4 py-4 hover:bg-[#f1f2f4] cursor-pointer">
                                         Dịch vụ
                                     </div>
-                                    <div className="px-4 py-4 hover:bg-[#f1f2f4] cursor-pointer">
+                                    <div onClick={() => setShowProductComboModal(true)} className="px-4 py-4 hover:bg-[#f1f2f4] cursor-pointer">
                                         Combo - đóng gói
                                     </div>
                                 </div>
@@ -906,7 +815,14 @@ const Product = () => {
                     {showProductModal && (
                         <AddProduct onClose={() => setShowProductModal(false)} />
                     )}
-                    
+
+                    {showProductDVModal && (
+                        <AddDV onClose={() => setShowProductDVModal(false)} />
+                    )}
+
+                    {showProductComboModal && (
+                        <AddCombo onClose={() => setShowProductComboModal(false)} />
+                    )}
                 </header>
                 <div className="flex gap-4 mt-4">
                     {/* ================= CỘT FILTER BÊN TRÁI ================= */}
@@ -917,8 +833,7 @@ const Product = () => {
                                 <h2 className="text-[18px] font-semibold text-gray-900">
                                     Nhóm hàng
                                 </h2>
-                                <button type="button"
-                                    className="text-blue-600 text-[17px] font-medium hover:text-blue-700">
+                                <button type="button" onClick={() => setShowProductModal(true)} className="text-blue-600 text-[17px] font-medium hover:text-blue-700">
                                     Tạo mới
                                 </button>
                             </div>
@@ -985,118 +900,129 @@ const Product = () => {
                                                 {/* Search */}
                                                 <div className="relative">
                                                     <Search size={19} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                                    <input type="text" placeholder="Tìm kiếm" className="w-full h-[40px] pl-10 pr-3 border border-gray-300 rounded-lg outline-none text-[15px] focus:border-blue-500" />
+                                                    <input type="text" value={groupSearch} onChange={(e) => setGroupSearch(e.target.value)} placeholder="Tìm kiếm" className="w-full h-[40px] pl-10 pr-3 border border-gray-300 rounded-lg outline-none text-[15px] focus:border-blue-500" />
                                                 </div>
                                             </div>
                                             {/* Danh sách */}
                                             <div className="max-h-[400px] overflow-y-auto px-3 pb-3">
-                                                {groups.map((group) => {
-                                                    const isExpanded = expandedGroups.includes(group.id);
-                                                    const allChildrenSelected = group.children.length > 0 &&
-                                                        group.children.every((child) => selectedGroups.includes(child.id));
-                                                    return (
-                                                        <div key={group.id}>
-                                                            {/* Nhóm cha */}
-                                                            <div className="flex items-center h-[38px]">
-                                                                <span className="text-gray-400 w-[18px] text-center">
-                                                                    ⋮⋮
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        setExpandedGroups((prev) =>
-                                                                            prev.includes(group.id)
-                                                                                ? prev.filter(
-                                                                                    (id) => id !== group.id
-                                                                                )
-                                                                                : [...prev, group.id]
-                                                                        );
-                                                                    }}
-                                                                    className="w-[25px] flex justify-center" >
-                                                                    <ChevronRight size={17} className={`text-gray-600 transition-transform ${isExpanded ? "rotate-90" : ""}`} />
-                                                                </button>
+                                                {filteredGroups.length === 0 ? (
+                                                    <p className="py-4 text-center text-sm text-gray-400">
+                                                        Không có nhóm hàng nào
+                                                    </p>
+                                                ) : (
+                                                    filteredGroups.map((group) => {
+                                                        const isExpanded = expandedGroups.includes(group.id);
+                                                        const allChildrenSelected = group.children.length > 0 &&
+                                                            group.children.every((child) => selectedGroups.includes(child.id));
+                                                        const isGroupChecked = group.children.length > 0
+                                                            ? allChildrenSelected
+                                                            : selectedGroups.includes(group.id);
+                                                        return (
+                                                            <div key={group.id}>
+                                                                {/* Nhóm cha */}
+                                                                <div className="flex items-center h-[38px]">
+                                                                    <span className="text-gray-400 w-[18px] text-center">
+                                                                        ⋮⋮
+                                                                    </span>
+                                                                    {group.children.length > 0 ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setExpandedGroups((prev) =>
+                                                                                    prev.includes(group.id)
+                                                                                        ? prev.filter(
+                                                                                            (id) => id !== group.id
+                                                                                        )
+                                                                                        : [...prev, group.id]
+                                                                                );
+                                                                            }}
+                                                                            className="w-[25px] flex justify-center" >
+                                                                            <ChevronRight size={17} className={`text-gray-600 transition-transform ${isExpanded ? "rotate-90" : ""}`} />
+                                                                        </button>
+                                                                    ) : (
+                                                                        <span className="w-[25px]" />
+                                                                    )}
 
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={allChildrenSelected}
-                                                                    onChange={(e) => {
-                                                                        const childIds =
-                                                                            group.children.map(
-                                                                                (child) => child.id
-                                                                            );
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={isGroupChecked}
+                                                                        onChange={(e) => {
+                                                                            const childIds =
+                                                                                group.children.map(
+                                                                                    (child) => child.id
+                                                                                );
 
-                                                                        if (e.target.checked) {
-                                                                            setSelectedGroups((prev) => [
-                                                                                ...new Set([
-                                                                                    ...prev,
-                                                                                    group.id,
-                                                                                    ...childIds,
-                                                                                ]),
-                                                                            ]);
-                                                                        } else {
+                                                                            if (e.target.checked) {
+                                                                                setSelectedGroups((prev) => [
+                                                                                    ...new Set([
+                                                                                        ...prev,
+                                                                                        group.id,
+                                                                                        ...childIds,
+                                                                                    ]),
+                                                                                ]);
+                                                                            } else {
+                                                                                setSelectedGroups((prev) =>
+                                                                                    prev.filter(
+                                                                                        (id) =>
+                                                                                            id !== group.id &&
+                                                                                            !childIds.includes(id)
+                                                                                    )
+                                                                                );
+                                                                            }
+                                                                        }}
+                                                                        className="w-[16px] h-[16px] accent-blue-600 cursor-pointer" />
+
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
                                                                             setSelectedGroups((prev) =>
-                                                                                prev.filter(
-                                                                                    (id) =>
-                                                                                        id !== group.id &&
-                                                                                        !childIds.includes(id)
-                                                                                )
+                                                                                prev.includes(group.id)
+                                                                                    ? prev.filter((id) => id !== group.id)
+                                                                                    : [...prev, group.id]
                                                                             );
-                                                                        }
-                                                                    }}
-                                                                    className="w-[16px] h-[16px] accent-blue-600 cursor-pointer" />
-
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        setExpandedGroups((prev) =>
-                                                                            prev.includes(group.id)
-                                                                                ? prev.filter(
-                                                                                    (id) => id !== group.id
-                                                                                )
-                                                                                : [...prev, group.id]
-                                                                        );
-                                                                    }}
-                                                                    className="ml-2 text-[16px] text-gray-700 hover:text-gray-900 text-left" >
-                                                                    {group.name} ({group.count})
-                                                                </button>
-                                                            </div>
-
-                                                            {/* Nhóm con */}
-                                                            {isExpanded && (
-                                                                <div className="ml-[45px]">
-                                                                    {group.children.map((child) => (
-                                                                        <label key={child.id} className="flex items-center gap-2 h-[36px] cursor-pointer" >
-                                                                            <input type="checkbox" checked={selectedGroups.includes(child.id)}
-                                                                                onChange={(e) => {
-                                                                                    if (e.target.checked) {
-                                                                                        setSelectedGroups(
-                                                                                            (prev) => [
-                                                                                                ...prev,
-                                                                                                child.id,
-                                                                                            ]
-                                                                                        );
-                                                                                    } else {
-                                                                                        setSelectedGroups(
-                                                                                            (prev) =>
-                                                                                                prev.filter(
-                                                                                                    (id) =>
-                                                                                                        id !==
-                                                                                                        child.id
-                                                                                                )
-                                                                                        );
-                                                                                    }
-                                                                                }}
-                                                                                className="w-[16px] h-[16px] accent-blue-600 cursor-pointer" />
-                                                                            <span className="text-[16px] text-gray-700">
-                                                                                {child.name} ({child.count})
-                                                                            </span>
-                                                                        </label>
-                                                                    ))}
+                                                                        }}
+                                                                        className="ml-2 text-[16px] text-gray-700 hover:text-gray-900 text-left" >
+                                                                        {group.name} ({group.count})
+                                                                    </button>
                                                                 </div>
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
+
+                                                                {/* Nhóm con */}
+                                                                {isExpanded && (
+                                                                    <div className="ml-[45px]">
+                                                                        {group.children.map((child) => (
+                                                                            <label key={child.id} className="flex items-center gap-2 h-[36px] cursor-pointer" >
+                                                                                <input type="checkbox" checked={selectedGroups.includes(child.id)}
+                                                                                    onChange={(e) => {
+                                                                                        if (e.target.checked) {
+                                                                                            setSelectedGroups(
+                                                                                                (prev) => [
+                                                                                                    ...prev,
+                                                                                                    child.id,
+                                                                                                ]
+                                                                                            );
+                                                                                        } else {
+                                                                                            setSelectedGroups(
+                                                                                                (prev) =>
+                                                                                                    prev.filter(
+                                                                                                        (id) =>
+                                                                                                            id !==
+                                                                                                            child.id
+                                                                                                    )
+                                                                                            );
+                                                                                        }
+                                                                                    }}
+                                                                                    className="w-[16px] h-[16px] accent-blue-600 cursor-pointer" />
+                                                                                <span className="text-[16px] text-gray-700">
+                                                                                    {child.name} ({child.count})
+                                                                                </span>
+                                                                            </label>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })
+                                                )}
                                             </div>
                                             {/* Footer */}
                                             <div className="border-t border-gray-200 px-4 py-3 flex items-center justify-between">
@@ -1108,14 +1034,14 @@ const Product = () => {
                                                             ...group.children.map((child) => child.id),
                                                         ]);
 
-                                                        if (selectedGroups.length >= 2) {
+                                                        if (selectedGroups.length >= allIds.length && allIds.length > 0) {
                                                             setSelectedGroups([]);
                                                         } else {
                                                             setSelectedGroups(allIds);
                                                         }
                                                     }}
                                                     className="text-blue-600 font-medium text-[15px] hover:text-blue-700" >
-                                                    {selectedGroups.length >= 2
+                                                    {selectedGroups.length > 0 && selectedGroups.length >= groups.length
                                                         ? "Bỏ chọn tất cả"
                                                         : "Chọn tất cả"}
                                                 </button>
@@ -1787,10 +1713,11 @@ const Product = () => {
                                 <h2 className="text-[18px] font-semibold text-gray-900 mb-4">
                                     Loại hàng
                                 </h2>
-                                <select className="w-full h-[45px] px-4 border border-gray-300 rounded-xl text-[17px] text-gray-700 bg-white hover:border-blue-400 focus:outline-none focus:border-blue-500" defaultValue="" >
-                                    <option value="" disabled>
-                                        Chọn loại hàng
-                                    </option>
+                                <select
+                                    value={productTypeFilter}
+                                    onChange={(e) => setProductTypeFilter(e.target.value)}
+                                    className="w-full h-[45px] px-4 border border-gray-300 rounded-xl text-[17px] text-gray-700 bg-white hover:border-blue-400 focus:outline-none focus:border-blue-500" >
+                                    <option value="">Tất cả loại hàng</option>
                                     <option value="hang-hoa">Hàng hóa</option>
                                     <option value="dich-vu">Dịch vụ</option>
                                     <option value="combo-dong-goi">Combo - đóng gói</option>
@@ -1853,11 +1780,13 @@ const Product = () => {
                                 </h2>
                                 <div className="relative">
                                     <select
+                                        value={statusFilter}
+                                        onChange={(e) => setStatusFilter(e.target.value)}
                                         className="appearance-none w-full h-[45px] px-4 pr-10 border border-gray-300 rounded-xl bg-white text-[16px] text-gray-800 outline-none focus:border-blue-500"
                                     >
-                                        <option>Hàng đang kinh doanh</option>
-                                        <option>Hàng ngừng kinh doanh</option>
-                                        <option>Tất cả</option>
+                                        <option value="Hàng đang kinh doanh">Hàng đang kinh doanh</option>
+                                        <option value="Hàng ngừng kinh doanh">Hàng ngừng kinh doanh</option>
+                                        <option value="Tất cả">Tất cả</option>
                                     </select>
 
                                     <ChevronDown
@@ -1885,11 +1814,11 @@ const Product = () => {
                                             <th className="w-[42px] min-w-[42px] sticky left-0 z-20 bg-[#e7f2ff]">
                                                 <div className="flex items-center justify-center">
                                                     <input type="checkbox"
-                                                        checked={products.length > 0 && selectedProductIds.length === products.length}
+                                                        checked={filteredProducts.length > 0 && filteredProducts.every((product) => selectedProductIds.includes(product.id))}
                                                         onChange={(e) => {
                                                             if (e.target.checked) {
                                                                 setSelectedProductIds(
-                                                                    products.map((product) => product.id)
+                                                                    filteredProducts.map((product) => product.id)
                                                                 );
                                                             } else {
                                                                 setSelectedProductIds([]);
@@ -1945,7 +1874,36 @@ const Product = () => {
                                     {/* ================= BODY ================= */}
                                     <tbody>
                                         <tr><td colSpan={selectedColumns.length + 2} className="h-[45px] p-0 border-0 bg-white"></td></tr>
-                                        {currentProducts.map((product) => (
+                                        {loading && (
+                                            <tr>
+                                                <td colSpan={selectedColumns.length + 2} className="py-16 text-center text-gray-500 text-[16px]">
+                                                    Đang tải danh sách hàng hóa...
+                                                </td>
+                                            </tr>
+                                        )}
+                                        {!loading && errorMessage && (
+                                            <tr>
+                                                <td colSpan={selectedColumns.length + 2} className="py-16 text-center">
+                                                    <p className="text-red-500 text-[15px] mb-3">{errorMessage}</p>
+                                                    <button
+                                                        type="button"
+                                                        onClick={loadProducts}
+                                                        className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[14px] font-medium"
+                                                    >
+                                                        <RefreshCw size={16} />
+                                                        Thử lại
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        )}
+                                        {!loading && !errorMessage && currentProducts.length === 0 && (
+                                            <tr>
+                                                <td colSpan={selectedColumns.length + 2} className="py-16 text-center text-gray-500 text-[16px]">
+                                                    Không có hàng hóa nào phù hợp
+                                                </td>
+                                            </tr>
+                                        )}
+                                        {!loading && !errorMessage && currentProducts.map((product) => (
                                             <React.Fragment key={product.id}>
                                                 <tr key={product.id} onClick={() => setSelectedProduct(selectedProduct === product.id ? null : product.id)}
                                                     className={`h-[60px]  border-b border-gray-100 hover:bg-[#f8fbff] transition-colors cursor-pointer  ${selectedProduct === product.id ? "bg-blue-50 !border-t-2 !border-blue-500 !border-b-0" : ""}`} >
@@ -1975,9 +1933,15 @@ const Product = () => {
                                                             return (
                                                                 <td key={column} className="w-[55px] min-w-[55px] px-2">
                                                                     <div className="w-[50px] h-[50px] rounded-md bg-gray-100 flex items-center justify-center overflow-hidden text-[23px]">
-                                                                        <img
-                                                                            src={product.image}
-                                                                            className="w-full h-full object-cover" />
+                                                                        {product.image ? (
+                                                                            <img
+                                                                                src={product.image}
+                                                                                alt={product.name}
+                                                                                className="w-full h-full object-cover"
+                                                                            />
+                                                                        ) : (
+                                                                            <ImageIcon size={22} className="text-gray-400" />
+                                                                        )}
                                                                     </div>
                                                                 </td>
                                                             );
@@ -2090,7 +2054,9 @@ const Product = () => {
                                                                     key={column}
                                                                     className="px-3 text-[17px] text-gray-700 whitespace-nowrap"
                                                                 >
-                                                                    -
+                                                                    {product.salesChannels.length > 0
+                                                                        ? product.salesChannels.join(", ")
+                                                                        : "-"}
                                                                 </td>
                                                             );
                                                         }
@@ -2290,7 +2256,11 @@ const Product = () => {
                                                                     <div className="p-5 w-full overflow-hidden">
                                                                         <div className="flex gap-5">
                                                                             <div className="w-[130px] h-[130px] bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
-                                                                                <img src={product.image} className="w-full h-full object-contain" />
+                                                                                {product.image ? (
+                                                                                    <img src={product.image} alt={product.name} className="w-full h-full object-contain" />
+                                                                                ) : (
+                                                                                    <ImageIcon size={40} className="text-gray-400" />
+                                                                                )}
                                                                             </div>
                                                                             <div>
                                                                                 <h2 className="text-[20px] font-semibold text-gray-800">
@@ -2415,7 +2385,7 @@ const Product = () => {
                                                                                 </p>
 
                                                                                 <p className="mt-2 text-gray-800">
-                                                                                    {product.location || "Chưa có"}
+                                                                                    {product.weight ? `${product.weight.toLocaleString("vi-VN")} g` : "Chưa có"}
                                                                                 </p>
                                                                             </div>
 
@@ -2765,18 +2735,12 @@ const Product = () => {
                                                                                                                     Nhóm hàng
                                                                                                                 </label>
 
-                                                                                                                <button
-                                                                                                                    type="button"
-                                                                                                                    className="text-blue-600 text-[13px]"
-                                                                                                                >
+                                                                                                                <button type="button" className="text-blue-600 text-[13px]" >
                                                                                                                     Tạo mới
                                                                                                                 </button>
                                                                                                             </div>
 
-                                                                                                            <select
-                                                                                                                defaultValue={product.group}
-                                                                                                                className="w-full h-[34px] px-3 border border-gray-300 rounded-lg text-[14px]"
-                                                                                                            >
+                                                                                                            <select defaultValue={product.group} className="w-full h-[34px] px-3 border border-gray-300 rounded-lg text-[14px]"  >
                                                                                                                 <option value={product.group}>
                                                                                                                     {product.group}
                                                                                                                 </option>
@@ -2791,18 +2755,12 @@ const Product = () => {
                                                                                                                     Thương hiệu
                                                                                                                 </label>
 
-                                                                                                                <button
-                                                                                                                    type="button"
-                                                                                                                    className="text-blue-600 text-[13px]"
-                                                                                                                >
+                                                                                                                <button type="button" className="text-blue-600 text-[13px]" >
                                                                                                                     Tạo mới
                                                                                                                 </button>
                                                                                                             </div>
 
-                                                                                                            <select
-                                                                                                                defaultValue={product.brand}
-                                                                                                                className="w-full h-[34px] px-3 border border-gray-300 rounded-lg text-[14px]"
-                                                                                                            >
+                                                                                                            <select  defaultValue={product.brand} className="w-full h-[34px] px-3 border border-gray-300 rounded-lg text-[14px]" >
                                                                                                                 <option value="">
                                                                                                                     Chọn thương hiệu
                                                                                                                 </option>
@@ -3829,10 +3787,10 @@ const Product = () => {
                                                                                         <td className="px-3">
                                                                                         </td>
                                                                                         <td className="px-3 text-right">
-                                                                                            1,093
+                                                                                            {product.stock.toLocaleString("vi-VN")}
                                                                                         </td>
                                                                                         <td className="px-3 text-right">
-                                                                                            0
+                                                                                            {product.ordered.toLocaleString("vi-VN")}
                                                                                         </td>
                                                                                         <td className="px-3">
                                                                                         </td>
@@ -3841,20 +3799,20 @@ const Product = () => {
                                                                                     </tr>
                                                                                     <tr className="h-[55px]">
                                                                                         <td className="px-3 text-gray-700">
-                                                                                            Chi nhánh trung tâm
+                                                                                            {branchId === 1 ? "Chi nhánh trung tâm" : `Chi nhánh #${branchId}`}
                                                                                         </td>
                                                                                         <td className="px-3 text-right">
-                                                                                            1,093
+                                                                                            {product.stock.toLocaleString("vi-VN")}
                                                                                         </td>
                                                                                         <td className="px-3 text-right">
-                                                                                            0
+                                                                                            {product.ordered.toLocaleString("vi-VN")}
                                                                                         </td>
                                                                                         <td className="px-3">
-                                                                                            1735 ngày
+                                                                                            {product.expectedOut || "-"}
                                                                                         </td>
                                                                                         <td className="px-3">
-                                                                                            <span className="inline-flex items-center px-2 py-1 rounded bg-green-50 text-green-700 text-[13px]">
-                                                                                                Đang kinh doanh
+                                                                                            <span className={`inline-flex items-center px-2 py-1 rounded text-[13px] ${product.rawStatus === 1 ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                                                                                                {product.status}
                                                                                             </span>
                                                                                         </td>
                                                                                     </tr>
@@ -3990,9 +3948,9 @@ const Product = () => {
                                     {/* Trang sau */}
                                     <button
                                         type="button"
-                                        disabled={currentPage === totalPages}
+                                        disabled={currentPage >= totalPages}
                                         onClick={() => setCurrentPage(prev => prev + 1)}
-                                        className={`text-[22px] ${currentPage === totalPages
+                                        className={`text-[22px] ${currentPage >= totalPages
                                             ? "text-gray-300 cursor-not-allowed"
                                             : "text-gray-700 hover:text-blue-600"
                                             }`}
@@ -4003,9 +3961,9 @@ const Product = () => {
                                     {/* Trang cuối */}
                                     <button
                                         type="button"
-                                        disabled={currentPage === totalPages}
+                                        disabled={currentPage >= totalPages}
                                         onClick={() => setCurrentPage(totalPages)}
-                                        className={`text-[18px] ${currentPage === totalPages
+                                        className={`text-[18px] ${currentPage >= totalPages
                                             ? "text-gray-300 cursor-not-allowed"
                                             : "text-gray-700 hover:text-blue-600"
                                             }`}

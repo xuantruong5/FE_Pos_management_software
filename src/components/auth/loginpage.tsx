@@ -20,30 +20,16 @@ const LoginPage = () => {
         try {
             setLoading(true);
             setError("");
-            const data = await apiFetch<{
-                status: boolean;
-                message: string;
-                token: string;
-                user: any;
-            }>("login", {
-                method: "POST",
-                body: JSON.stringify({
-                    email: username,
-                    password: password,
-                    type: type,
-                }),
-            });
+            const data = await apiFetch<{ status: boolean; message: string; token: string; user: any;
+            }>("login", { method: "POST", body: JSON.stringify({ email: username, password: password, type: type, }), });
             console.log("LOGIN RESPONSE:", data);
-
             if (!data.status  || !data.token) {
                 setError(data.message || "Đăng nhập thất bại.");
                 return;
             }
             console.log("TOKEN:", data.token);
-
             setToken(data.token);
             console.log("ĐANG CHUYỂN TRANG...");
-
             if (type === "manage") {
                 router.push("/dashboard");
             } else {

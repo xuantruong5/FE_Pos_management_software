@@ -1,8 +1,27 @@
 
 "use client";
 
-import React, { useRef, useState } from "react";
-import { X, ChevronDown, ChevronUp, Plus, Tag, Image as ImageIcon, Info, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, IndentIncrease, Link, Bold, Italic, Underline, Pin, Trash2, Pencil, } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Search, X, ChevronDown, ChevronUp, Plus, Tag, Image as ImageIcon, Info, AlignLeft, AlignCenter, AlignRight, List, ListOrdered, IndentIncrease, Link, Bold, Italic, Underline, Pin, Trash2, Pencil, AlignJustify, } from "lucide-react";
+import { apiFetch } from "@/lib/api";
+
+interface CategoryItem {
+    id: number;
+    id_parent: number | null;
+    ten_danh_muc: string;
+    trang_thai?: number;
+    depth?: number;
+}
+
+interface BrandItem {
+    id: number;
+    ten_thuong_hieu: string;
+}
+
+interface LocationItem {
+    id: number;
+    ten_vi_tri: string;
+}
 
 const addProduct = ({ onClose }: { onClose: () => void }) => {
     const [activeTab, setActiveTab] = useState("info");
@@ -20,20 +39,202 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
     const [showCategoryModal, setShowCategoryModal] = useState(false);
     const [categoryName, setCategoryName] = useState("");
     const [parentCategory, setParentCategory] = useState("");
-    const [categories, setCategories] = useState<string[]>([]);
+    const [rawCategories, setRawCategories] = useState<CategoryItem[]>([]);
     const [selectedCategory, setSelectedCategory] = useState("");
+    const [categoryError, setCategoryError] = useState("");
+    const [savingCategory, setSavingCategory] = useState(false);
+    const [createCategoryError, setCreateCategoryError] = useState("");
+    const [openDropdown, setOpenDropdown] = useState<"category" | "parent" | "brand" | "location" | null>(null);
+    const [dropdownSearch, setDropdownSearch] = useState("");
 
     // thuong hieu 
     const [showBrandModal, setShowBrandModal] = useState(false);
     const [brandName, setBrandName] = useState("");
-    const [brands, setBrands] = useState<string[]>([]);
+    const [brands, setBrands] = useState<BrandItem[]>([]);
     const [selectedBrand, setSelectedBrand] = useState("");
+    const [brandError, setBrandError] = useState("");
+    const [savingBrand, setSavingBrand] = useState(false);
+    const [createBrandError, setCreateBrandError] = useState("");
+
+    useEffect(() => {
+        apiFetch<{ success?: boolean; status?: boolean; message?: string; data?: CategoryItem[] }>("product-category")
+            .then((res) => {
+                if (res.status === false || res.success === false) {
+                    throw new Error(res.message || "Không thể tải danh sách nhóm hàng");
+                }
+                setRawCategories(res.data ?? []);
+            })
+            .catch((err) => setCategoryError(err instanceof Error ? err.message : "Không thể tải nhóm hàng"));
+
+        apiFetch<{ status?: boolean; message?: string; data?: BrandItem[] }>("brand")
+            .then((res) => {
+                if (res.status === false) throw new Error(res.message || "Không thể tải thương hiệu");
+                setBrands(res.data ?? []);
+            })
+            .catch((err) => setBrandError(err instanceof Error ? err.message : "Không thể tải thương hiệu"));
+
+        apiFetch<{ status?: boolean; message?: string; data?: LocationItem[] }>("location")
+            .then((res) => {
+                if (res.status === false) throw new Error(res.message || "Không thể tải vị trí");
+                setLocations(res.data ?? []);
+            })
+            .catch((err) => setLocationError(err instanceof Error ? err.message : "Không thể tải vị trí"));
+    }, []);
+
+    const categories = useMemo(() => {
+        const build = (parentId: number | null = null, depth = 0): CategoryItem[] =>
+            depth > 10
+                ? []
+                : rawCategories
+                    .filter((item) => item.trang_thai !== 0 && item.id_parent === parentId)
+                    .flatMap((item) => [{ ...item, depth }, ...build(item.id, depth + 1)]);
+        return build();
+    }, [rawCategories]);
+
+    const handleCreateCategory = async () => {
+        const name = categoryName.trim();
+        if (!name) return setCreateCategoryError("Vui lòng nhập tên nhóm hàng!");
+        try {
+            setSavingCategory(true);
+            setCreateCategoryError("");
+            const res = await apiFetch<{ message?: string; status?: boolean; data?: CategoryItem }>(
+                "product-category-store",
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        ten_danh_muc: name,
+                        id_parent: parentCategory ? Number(parentCategory) : null,
+                    }),
+                }
+            );
+            if (res.status === false || !res.data) throw new Error(res.message || "Không thể tạo nhóm hàng");
+            setRawCategories((prev) => [...prev, res.data!]);
+            setSelectedCategory(String(res.data.id));
+            setCategoryName("");
+            setParentCategory("");
+            setShowCategoryModal(false);
+        } catch (err) {
+            setCreateCategoryError(err instanceof Error ? err.message : "Không thể tạo nhóm hàng");
+        } finally {
+            setSavingCategory(false);
+        }
+    };
+
+    const handleCreateBrand = async () => {
+        const name = brandName.trim();
+        if (!name) return setCreateBrandError("Vui lòng nhập tên thương hiệu!");
+        try {
+            setSavingBrand(true);
+            setCreateBrandError("");
+            const res = await apiFetch<{ status?: boolean; message?: string }>("store-brand", {
+                method: "POST",
+                body: JSON.stringify({ ten_thuong_hieu: name }),
+            });
+            if (res.status === false) throw new Error(res.message || "Không thể tạo thương hiệu");
+
+            const brandRes = await apiFetch<{ status?: boolean; data?: BrandItem[] }>("brand");
+            const nextBrands = brandRes.data ?? [];
+            setBrands(nextBrands);
+            const created = nextBrands.find((b) => b.ten_thuong_hieu.toLowerCase() === name.toLowerCase());
+            if (created) setSelectedBrand(String(created.id));
+            setBrandName("");
+            setShowBrandModal(false);
+        } catch (err) {
+            setCreateBrandError(err instanceof Error ? err.message : "Không thể tạo thương hiệu");
+        } finally {
+            setSavingBrand(false);
+        }
+    };
+
+    const renderSearchDropdown = (
+        type: "category" | "parent" | "brand",
+        value: string,
+        onSelect: (val: string) => void,
+        placeholder: string,
+        items: { id: string; label: string; depth?: number }[],
+        error = "",
+        heightClass = "h-[39px]",
+        showCheck = true
+    ) => {
+        const isOpen = openDropdown === type;
+        const keyword = dropdownSearch.trim().toLowerCase();
+        const filtered = keyword ? items.filter((i) => i.label.toLowerCase().includes(keyword)) : items;
+        const selectedLabel = items.find((i) => i.id === value)?.label || "";
+
+        return (
+            <div className="relative">
+                <button
+                    type="button"
+                    onClick={() => {
+                        setDropdownSearch("");
+                        setOpenDropdown(isOpen ? null : type);
+                    }}
+                    className={`w-full ${heightClass} px-3 border rounded-lg text-sm outline-none bg-white flex items-center justify-between text-left ${isOpen ? "border-blue-500" : "border-gray-300 hover:border-gray-400"}`}
+                >
+                    <span className={`truncate ${selectedLabel ? "text-gray-800" : "text-gray-600"}`}>
+                        {selectedLabel || placeholder}
+                    </span>
+                    {isOpen ? <ChevronUp size={16} className="text-gray-500 shrink-0" /> : <ChevronDown size={16} className="text-gray-500 shrink-0" />}
+                </button>
+
+                {isOpen && (
+                    <>
+                        <div className="fixed inset-0 z-[90]" onClick={() => setOpenDropdown(null)} />
+                        <div className="absolute left-0 top-[calc(100%+4px)] w-full bg-white border border-gray-200 rounded-lg shadow-xl z-[100] overflow-hidden">
+                            <div className="p-2.5 border-b border-gray-100">
+                                <div className="relative">
+                                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                                    <input
+                                        type="text"
+                                        autoFocus
+                                        value={dropdownSearch}
+                                        onChange={(e) => setDropdownSearch(e.target.value)}
+                                        className="w-full h-[36px] pl-9 pr-3 border border-blue-500 rounded-lg text-sm outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="max-h-[260px] overflow-y-auto py-1">
+                                <button
+                                    type="button"
+                                    onClick={() => { onSelect(""); setOpenDropdown(null); }}
+                                    className={`w-full text-left px-3.5 py-2.5 text-sm ${!value ? "bg-gray-100 text-gray-900 font-medium" : "text-gray-700 hover:bg-gray-50"}`}
+                                >
+                                    {placeholder}
+                                </button>
+                                {error && <div className="px-4 py-3 text-sm text-red-500">{error}</div>}
+                                {!error && filtered.length === 0 && <div className="px-4 py-3 text-sm text-gray-400">Không tìm thấy dữ liệu</div>}
+                                {!error && filtered.map((item) => {
+                                    const isSelected = value === item.id;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => { onSelect(item.id); setOpenDropdown(null); }}
+                                            style={{ paddingLeft: `${keyword ? 14 : 14 + Math.min(item.depth || 0, 5) * 18}px` }}
+                                            className={`w-full text-left pr-3.5 py-2.5 text-sm flex items-center justify-between ${isSelected ? "bg-gray-100 text-gray-900 font-medium" : "text-gray-800 hover:bg-gray-50"}`}
+                                        >
+                                            <span className="truncate">{item.label}</span>
+                                            {showCheck && isSelected && <Check size={16} className="text-blue-600 shrink-0" />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+        );
+    };
 
     // vị trí 
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [locationName, setLocationName] = useState("");
-    const [locations, setLocations] = useState<string[]>([]);
-    const [selectedLocation, setSelectedLocation] = useState("");
+    const [locations, setLocations] = useState<LocationItem[]>([]);
+    const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+    const [locationError, setLocationError] = useState("");
+    const [savingLocation, setSavingLocation] = useState(false);
+    const [createLocationError, setCreateLocationError] = useState("");
 
 
     // giá bán 
@@ -60,6 +261,16 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
     const [editingAttribute, setEditingAttribute] = useState("");
     const [editAttributeName, setEditAttributeName] = useState("");
     const [showDeleteAttributeModal, setShowDeleteAttributeModal] = useState(false);
+
+
+    const [formatStyle, setFormatStyle] = useState("Format");
+    const descriptionEditorRef = useRef<HTMLDivElement>(null);
+    const noteEditorRef = useRef<HTMLDivElement>(null);
+    const handleFormat = (command: string, value: string | undefined = undefined) => {
+        if (typeof document !== "undefined") {
+            document.execCommand(command, false, value);
+        }
+    };
 
     const handleImages = (type: string, value: any) => {
         if (type === "add") {
@@ -223,14 +434,14 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                         </button>
                                     </div>
 
-                                    <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="w-full h-[39px] px-2 border rounded-lg text-sm outline-none">
-                                        <option value="">Chọn nhóm hàng (Bắt buộc)</option>
-                                        {categories.map((item, index) => (
-                                            <option key={index} value={item}>
-                                                {item}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {renderSearchDropdown(
+                                        "category",
+                                        selectedCategory,
+                                        setSelectedCategory,
+                                        "Chọn nhóm hàng (Bắt buộc)",
+                                        categories.map((c) => ({ id: String(c.id), label: c.ten_danh_muc, depth: c.depth })),
+                                        categoryError
+                                    )}
                                 </div>
 
                                 {/* THƯƠNG HIỆU */}
@@ -240,19 +451,21 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                             Thương hiệu
                                         </label>
 
-                                        <button type="button" onClick={() => setShowBrandModal(true)} className="text-blue-600 text-xs" >
+                                        <button type="button" onClick={() => { setCreateBrandError(""); setShowBrandModal(true); }} className="text-blue-600 text-xs" >
                                             Tạo mới
                                         </button>
                                     </div>
 
-                                    <select value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)} className="w-full h-[39px] px-2 border rounded-lg text-sm outline-none" >
-                                        <option value="">Chọn thương hiệu</option>
-                                        {brands.map((item, index) => (
-                                            <option key={index} value={item}>
-                                                {item}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {renderSearchDropdown(
+                                        "brand",
+                                        selectedBrand,
+                                        setSelectedBrand,
+                                        "Chọn thương hiệu",
+                                        brands.map((b) => ({ id: String(b.id), label: b.ten_thuong_hieu })),
+                                        brandError,
+                                        "h-[39px]",
+                                        true
+                                    )}
                                 </div>
 
 
@@ -261,7 +474,7 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                             {/* MODAL TẠO NHÓM HÀNG */}
                             {showCategoryModal && (
                                 <div className="fixed inset-0 z-[10000] bg-black/40 flex items-start justify-center pt-[7px] px-4">
-                                    <div className="bg-white w-full max-w-[520px] rounded-xl shadow-2xl overflow-hidden">
+                                    <div className="bg-white w-full max-w-[520px] rounded-xl shadow-2xl">
 
                                         {/* HEADER */}
                                         <div className="px-6 py-5 flex items-center justify-between">
@@ -290,42 +503,38 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                                     Nhóm cha
                                                 </label>
 
-                                                <select value={parentCategory} onChange={(e) => setParentCategory(e.target.value)} className="w-full h-[33px] px-3 border rounded-lg text-sm outline-none focus:border-blue-500" >
-                                                    <option value="">Chọn nhóm hàng</option>
-                                                    {categories.map((item, index) => (
-                                                        <option key={index} value={item}>
-                                                            {item}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                                {renderSearchDropdown(
+                                                    "parent",
+                                                    parentCategory,
+                                                    setParentCategory,
+                                                    "Chọn nhóm hàng",
+                                                    categories.map((c) => ({ id: String(c.id), label: c.ten_danh_muc, depth: c.depth })),
+                                                    categoryError,
+                                                    "h-[35px]"
+                                                )}
                                             </div>
+
+                                            {createCategoryError && (
+                                                <p className="text-xs text-red-500">
+                                                    {createCategoryError}
+                                                </p>
+                                            )}
 
                                         </div>
 
                                         {/* FOOTER */}
                                         <div className="border-t px-6 py-3 flex justify-end gap-2">
-                                            <button type="button" onClick={() => { setShowCategoryModal(false); setCategoryName(""); setParentCategory(""); }}
-                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50" >
+                                            <button type="button" disabled={savingCategory} onClick={() => { setShowCategoryModal(false); setCategoryName(""); setParentCategory(""); setCreateCategoryError(""); }}
+                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50" >
                                                 Bỏ qua
                                             </button>
 
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (!categoryName.trim()) {
-                                                        alert("Vui lòng nhập tên nhóm hàng!");
-                                                        return;
-                                                    }
-
-                                                    const name = categoryName.trim();
-                                                    setCategories(prev => [...prev, name]);
-                                                    setSelectedCategory(name);
-                                                    setCategoryName("");
-                                                    setParentCategory("");
-                                                    setShowCategoryModal(false);
-                                                }}
-                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"  >
-                                                Lưu
+                                                disabled={savingCategory}
+                                                onClick={handleCreateCategory}
+                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"  >
+                                                {savingCategory ? "Đang lưu..." : "Lưu"}
                                             </button>
 
                                         </div>
@@ -353,34 +562,26 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                                 Tên thương hiệu
                                             </label>
                                             <input autoFocus value={brandName} onChange={(e) => setBrandName(e.target.value)} className="w-full h-[33px] px-3 border border-blue-500 rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500" />
+                                            {createBrandError && (
+                                                <p className="mt-2 text-xs text-red-500">
+                                                    {createBrandError}
+                                                </p>
+                                            )}
                                         </div>
 
                                         {/* FOOTER */}
                                         <div className="border-t px-6 py-3 flex justify-end gap-2">
-                                            <button type="button" onClick={() => { setShowBrandModal(false); setBrandName(""); }}
-                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50" >
+                                            <button type="button" disabled={savingBrand} onClick={() => { setShowBrandModal(false); setBrandName(""); setCreateBrandError(""); }}
+                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50" >
                                                 Bỏ qua
                                             </button>
 
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (!brandName.trim()) {
-                                                        alert("Vui lòng nhập tên thương hiệu!");
-                                                        return;
-                                                    }
-                                                    const name = brandName.trim();
-                                                    if (brands.includes(name)) {
-                                                        alert("Thương hiệu đã tồn tại!");
-                                                        return;
-                                                    }
-                                                    setBrands(prev => [...prev, name]);
-                                                    setSelectedBrand(name);
-                                                    setBrandName("");
-                                                    setShowBrandModal(false);
-                                                }}
-                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700" >
-                                                Lưu
+                                                disabled={savingBrand}
+                                                onClick={handleCreateBrand}
+                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50" >
+                                                {savingBrand ? "Đang lưu..." : "Lưu"}
                                             </button>
                                         </div>
                                     </div>
@@ -486,24 +687,95 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                 {showLocation && (
                                     <div className="px-3 pb-5">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <div>
+                                            <div className="relative">
                                                 <div className="flex justify-between mb-1.5">
                                                     <label className="text-[13px]">
                                                         Vị trí
                                                     </label>
 
-                                                    <button type="button" onClick={() => setShowLocationModal(true)} className="text-blue-600 text-xs" >
+                                                    <button type="button" onClick={() => { setCreateLocationError(""); setShowLocationModal(true); }} className="text-blue-600 text-xs" >
                                                         Tạo mới
                                                     </button>
                                                 </div>
-                                                <select value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} className="w-full h-[39px] px-3 border rounded-lg text-sm outline-none focus:border-blue-500" >
-                                                    <option value="">Chọn vị trí</option>
-                                                    {locations.map((item, index) => (
-                                                        <option key={index} value={item}>
-                                                            {item}
-                                                        </option>
-                                                    ))}
-                                                </select>
+
+                                                <div
+                                                    onClick={() => {
+                                                        if (openDropdown !== "location") {
+                                                            setDropdownSearch("");
+                                                            setOpenDropdown("location");
+                                                        }
+                                                    }}
+                                                    className={`min-h-[39px] px-2.5 py-1.5 border rounded-lg bg-white flex flex-wrap items-center gap-1.5 cursor-text ${openDropdown === "location" ? "border-blue-500" : "border-gray-300 hover:border-gray-400"}`}
+                                                >
+                                                    {selectedLocations.map((locId) => {
+                                                        const loc = locations.find((item) => String(item.id) === locId);
+                                                        if (!loc) return null;
+                                                        return (
+                                                            <span key={loc.id} className="inline-flex items-center gap-1 bg-gray-200/80 text-gray-800 text-sm px-2 py-0.5 rounded">
+                                                                {loc.ten_vi_tri}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setSelectedLocations((prev) => prev.filter((id) => id !== locId));
+                                                                    }}
+                                                                    className="text-gray-500 hover:text-gray-900"
+                                                                >
+                                                                    <X size={13} />
+                                                                </button>
+                                                            </span>
+                                                        );
+                                                    })}
+                                                    <input
+                                                        type="text"
+                                                        value={openDropdown === "location" ? dropdownSearch : ""}
+                                                        placeholder={selectedLocations.length === 0 ? "Chọn vị trí" : ""}
+                                                        onFocus={() => {
+                                                            if (openDropdown !== "location") {
+                                                                setDropdownSearch("");
+                                                                setOpenDropdown("location");
+                                                            }
+                                                        }}
+                                                        onChange={(e) => {
+                                                            if (openDropdown !== "location") setOpenDropdown("location");
+                                                            setDropdownSearch(e.target.value);
+                                                        }}
+                                                        className="flex-1 min-w-[80px] h-[24px] text-sm outline-none bg-transparent"
+                                                    />
+                                                </div>
+
+                                                {openDropdown === "location" && (
+                                                    <>
+                                                        <div className="fixed inset-0 z-[90]" onClick={() => setOpenDropdown(null)} />
+                                                        <div className="absolute left-0 top-[calc(100%+4px)] w-full bg-white border border-gray-200 rounded-lg shadow-xl z-[100] max-h-[220px] overflow-y-auto py-1">
+                                                            {locationError && <div className="px-4 py-3 text-sm text-red-500">{locationError}</div>}
+                                                            {!locationError && locations.filter((l) => l.ten_vi_tri.toLowerCase().includes(dropdownSearch.trim().toLowerCase())).length === 0 && (
+                                                                <div className="px-4 py-3 text-sm text-gray-400">Không có vị trí</div>
+                                                            )}
+                                                            {!locationError && locations
+                                                                .filter((l) => l.ten_vi_tri.toLowerCase().includes(dropdownSearch.trim().toLowerCase()))
+                                                                .map((item) => {
+                                                                    const idStr = String(item.id);
+                                                                    const isSelected = selectedLocations.includes(idStr);
+                                                                    return (
+                                                                        <button
+                                                                            key={item.id}
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setSelectedLocations((prev) =>
+                                                                                    isSelected ? prev.filter((id) => id !== idStr) : [...prev, idStr]
+                                                                                )
+                                                                            }
+                                                                            className={`w-full text-left px-3.5 py-2.5 text-sm flex items-center justify-between ${isSelected ? "bg-gray-50 text-gray-900" : "text-gray-800 hover:bg-gray-50"}`}
+                                                                        >
+                                                                            <span className="truncate">{item.ten_vi_tri}</span>
+                                                                            {isSelected && <Check size={16} className="text-blue-600 shrink-0" />}
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
                                             <div>
                                                 <label className="block text-[13px] mb-1.5">
@@ -542,34 +814,51 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                             <label className="block text-[13px] mb-1.5">
                                                 Vị trí
                                             </label>
-                                            <input autoFocus value={locationName} onChange={(e) => setLocationName(e.target.value)} className="w-full h-[33px] px-3 border border-blue-500 rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500" />
+                                            <input autoFocus value={locationName} onChange={(e) => setLocationName(e.target.value)} className="w-full h-[33px] px-3 border border-gray-300 focus:border-blue-500 rounded-lg text-sm outline-none" />
+                                            {createLocationError && (
+                                                <p className="mt-2 text-xs text-red-500">
+                                                    {createLocationError}
+                                                </p>
+                                            )}
                                         </div>
 
                                         {/* FOOTER */}
                                         <div className="border-t px-6 py-3 flex justify-end gap-2">
-                                            <button type="button" onClick={() => { setShowLocationModal(false); setLocationName(""); }}
-                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50"  >
+                                            <button type="button" disabled={savingLocation} onClick={() => { setShowLocationModal(false); setLocationName(""); setCreateLocationError(""); }}
+                                                className="px-4 h-[40px] border rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"  >
                                                 Bỏ qua
                                             </button>
 
-                                            <button type="button"
-                                                onClick={() => {
+                                            <button type="button" disabled={savingLocation}
+                                                onClick={async () => {
                                                     const name = locationName.trim();
-                                                    if (!name) {
-                                                        alert("Vui lòng nhập vị trí!");
-                                                        return;
+                                                    if (!name) return setCreateLocationError("Vui lòng nhập vị trí!");
+                                                    try {
+                                                        setSavingLocation(true);
+                                                        setCreateLocationError("");
+                                                        const res = await apiFetch<{ status?: boolean; message?: string }>("store/location", {
+                                                            method: "POST",
+                                                            body: JSON.stringify({ ten_vi_tri: name }),
+                                                        });
+                                                        if (res.status === false) throw new Error(res.message || "Không thể tạo vị trí");
+                                                        const locRes = await apiFetch<{ status?: boolean; data?: LocationItem[] }>("location");
+                                                        const nextLocations = locRes.data ?? [];
+                                                        setLocations(nextLocations);
+                                                        const created = nextLocations.find((l) => l.ten_vi_tri.toLowerCase() === name.toLowerCase());
+                                                        if (created) {
+                                                            const idStr = String(created.id);
+                                                            setSelectedLocations((prev) => prev.includes(idStr) ? prev : [...prev, idStr]);
+                                                        }
+                                                        setLocationName("");
+                                                        setShowLocationModal(false);
+                                                    } catch (err) {
+                                                        setCreateLocationError(err instanceof Error ? err.message : "Không thể tạo vị trí");
+                                                    } finally {
+                                                        setSavingLocation(false);
                                                     }
-                                                    if (locations.includes(name)) {
-                                                        alert("Vị trí đã tồn tại!");
-                                                        return;
-                                                    }
-                                                    setLocations(prev => [...prev, name]);
-                                                    setSelectedLocation(name);
-                                                    setLocationName("");
-                                                    setShowLocationModal(false);
                                                 }}
-                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700" >
-                                                Lưu
+                                                className="px-4 h-[40px] bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50" >
+                                                {savingLocation ? "Đang lưu..." : "Lưu"}
                                             </button>
                                         </div>
                                     </div>
@@ -1149,7 +1438,7 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                             <h2 className="text-lg font-semibold text-gray-900">
                                                 Xóa thuộc tính
                                             </h2>
-                                            <button type="button"  onClick={() => setShowDeleteAttributeModal(false)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200" >
+                                            <button type="button" onClick={() => setShowDeleteAttributeModal(false)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200" >
                                                 <X size={19} className="text-gray-600" />
                                             </button>
                                         </div>
@@ -1161,10 +1450,10 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                         </div>
                                         {/* FOOTER */}
                                         <div className="border-t border-gray-200 px-6 py-3 flex justify-end gap-2">
-                                            <button type="button"  onClick={() => setShowDeleteAttributeModal(false)} className="px-4 h-[40px] border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50"  >
+                                            <button type="button" onClick={() => setShowDeleteAttributeModal(false)} className="px-4 h-[40px] border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50"  >
                                                 Bỏ qua
                                             </button>
-                                            <button  type="button"
+                                            <button type="button"
                                                 onClick={() => {
                                                     setAttributes(prev =>
                                                         prev.filter(item => item !== editingAttribute)
@@ -1199,98 +1488,180 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                         </>
 
                     ) : (
-
-                        /* TAB MÔ TẢ */
+                        /* TAB MÔ TẢ (Image 2) */
                         <div className="flex flex-col gap-5">
-
-                            {/* MÔ TẢ */}
-                            <div className="border border-gray-200 rounded-lg overflow-hidden">
-
-                                <div className="min-h-[52px] bg-gray-100 border-b flex items-center flex-wrap px-5 py-2 gap-1">
-
-                                    <span className="text-xl font-semibold text-gray-800 mr-6">
+                            {/* KHUNG MÔ TẢ */}
+                            <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-xs">
+                                {/* TOOLBAR */}
+                                <div className="min-h-[50px] bg-[#f4f5f7] border-b border-gray-200 flex items-center flex-wrap px-4 py-2 gap-2">
+                                    <span className="text-sm font-semibold text-gray-800 mr-2">
                                         Mô tả
                                     </span>
 
-                                    <select className="h-[36px] w-[172px] border rounded-lg px-2 bg-white text-sm">
-                                        <option>Format</option>
-                                        <option>Paragraph</option>
-                                        <option>Heading 1</option>
-                                        <option>Heading 2</option>
-                                    </select>
+                                    <div className="relative">
+                                        <select
+                                            value={formatStyle}
+                                            onChange={(e) => {
+                                                setFormatStyle(e.target.value);
+                                                handleFormat("formatBlock", e.target.value);
+                                            }}
+                                            className="h-[32px] w-[130px] border border-gray-300 rounded-md px-2.5 pr-7 bg-white text-xs outline-none appearance-none"
+                                        >
+                                            <option value="Format">Format</option>
+                                            <option value="p">Paragraph</option>
+                                            <option value="h1">Heading 1</option>
+                                            <option value="h2">Heading 2</option>
+                                            <option value="h3">Heading 3</option>
+                                        </select>
+                                        <ChevronDown
+                                            size={14}
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                                        />
+                                    </div>
 
-                                    <div className="flex items-center gap-0.5 ml-1">
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <Bold size={19} />
+                                    {/* BOLD, ITALIC, UNDERLINE */}
+                                    <div className="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("bold")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="In đậm"
+                                        >
+                                            <Bold size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <Italic size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("italic")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="In nghiêng"
+                                        >
+                                            <Italic size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <Underline size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("underline")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700"
+                                            title="Gạch chân"
+                                        >
+                                            <Underline size={15} />
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center gap-0.5 ml-1">
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <AlignLeft size={19} />
+                                    {/* ALIGN */}
+                                    <div className="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("justifyLeft")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Căn trái"
+                                        >
+                                            <AlignLeft size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <AlignCenter size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("justifyCenter")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Căn giữa"
+                                        >
+                                            <AlignCenter size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <AlignRight size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("justifyRight")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Căn phải"
+                                        >
+                                            <AlignRight size={15} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("justifyFull")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700"
+                                            title="Căn đều"
+                                        >
+                                            <AlignJustify size={15} />
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center gap-0.5 ml-1">
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <List size={19} />
+                                    {/* LISTS & INDENT */}
+                                    <div className="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("insertUnorderedList")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Danh sách gạch đầu dòng"
+                                        >
+                                            <List size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <ListOrdered size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("insertOrderedList")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Danh sách đánh số"
+                                        >
+                                            <ListOrdered size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <IndentIncrease size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleFormat("indent")}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700"
+                                            title="Thụt lề"
+                                        >
+                                            <IndentIncrease size={15} />
                                         </button>
                                     </div>
 
-                                    <div className="flex items-center gap-0.5 ml-1">
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <Link size={19} />
+                                    {/* LINK & IMAGE */}
+                                    <div className="flex items-center border border-gray-300 rounded-md overflow-hidden bg-white">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const url = prompt("Nhập liên kết:");
+                                                if (url) handleFormat("createLink", url);
+                                            }}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700 border-r border-gray-200"
+                                            title="Chèn liên kết"
+                                        >
+                                            <Link size={15} />
                                         </button>
-                                        <button className="w-[39px] h-[39px] border rounded-md bg-gray-100 flex items-center justify-center">
-                                            <ImageIcon size={19} />
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const url = prompt("Nhập đường dẫn hình ảnh:");
+                                                if (url) handleFormat("insertImage", url);
+                                            }}
+                                            className="w-[32px] h-[32px] flex items-center justify-center hover:bg-gray-100 text-gray-700"
+                                            title="Chèn hình ảnh"
+                                        >
+                                            <ImageIcon size={15} />
                                         </button>
                                     </div>
-
                                 </div>
 
+                                {/* EDITABLE AREA */}
                                 <div
+                                    ref={descriptionEditorRef}
                                     contentEditable
                                     suppressContentEditableWarning
-                                    className="h-[200px] p-4 outline-none text-sm bg-white"
+                                    className="min-h-[190px] p-4 outline-none text-sm text-gray-800 bg-white"
                                 />
-
                             </div>
 
-                            {/* MẪU GHI CHÚ */}
-                            <div className="border border-gray-200 rounded-lg overflow-hidden">
-
-                                <div className="h-[63px] bg-gray-100 flex items-center px-5">
-                                    <h3 className="text-xl font-semibold text-gray-800">
+                            {/* KHUNG MẪU GHI CHÚ */}
+                            <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-xs">
+                                <div className="h-[46px] bg-[#f4f5f7] border-b border-gray-200 flex items-center px-4">
+                                    <h3 className="text-sm font-semibold text-gray-800">
                                         Mẫu ghi chú (hóa đơn, đặt hàng)
                                     </h3>
                                 </div>
 
                                 <div
+                                    ref={noteEditorRef}
                                     contentEditable
                                     suppressContentEditableWarning
-                                    className="h-[174px] p-4 outline-none text-sm bg-white"
+                                    className="min-h-[160px] p-4 outline-none text-sm text-gray-800 bg-white"
                                 />
-
                             </div>
-
                         </div>
                     )}
 
