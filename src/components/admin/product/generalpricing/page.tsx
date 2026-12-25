@@ -1,8 +1,19 @@
 "use client";
 import { Search, Plus, SlidersHorizontal, Settings, CircleHelp, FileSymlink, ChevronDown, X, ChevronsRight, ChevronRight, ChevronLeft, ChevronsLeft, ChevronUp, Minus, } from "lucide-react";
 import { useState } from "react";
+
+type Product = {
+    code: string;
+    name: string;
+    cost: string;
+    lastPrice: string;
+    price: string;
+    stock: number;
+    prices?: Record<string, string>;
+};
+
 const generalpricing = () => {
-    const products = [
+    const products: Product[] = [
         {
             code: "SP000002",
             name: "Bánh mì Staff chà bông 55gr (gói)",
