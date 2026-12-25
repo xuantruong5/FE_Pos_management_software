@@ -45,7 +45,7 @@ const SumDashboard = () => {
         { day: "16", value: 70000 },
     ];
 
-    const maxValue = 70000;
+    const maxValue: number = 70000;
 
     
 
