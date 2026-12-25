@@ -2,12 +2,7 @@
 
 import { useState } from "react"
 import { usePosStore } from "@/store/pos.store"
-import { ScanBarcode, CirclePlus, ArrowLeftRight, X, CircleChevronDown, ChevronDown, Handbag, ChartPie, Repeat, FilePenLine, FileInput, Eye, LogOut, WifiIcon } from 'lucide-react';
-import { InformationCircle, Printer, ShoppingBag } from "heroicons-react";
-import ReplyIcon from '@mui/icons-material/Reply';
-import LoopIcon from '@mui/icons-material/Loop';
-import MenuIcon from '@mui/icons-material/Menu';
-import { InsertChart } from "@mui/icons-material";
+import { ScanBarcode, CirclePlus, ArrowLeftRight, X, CircleChevronDown, ChevronDown, Handbag, ChartPie, Repeat, FilePenLine, FileInput, Eye, LogOut, WifiIcon, ShoppingBag, Printer, Info, Reply, Menu } from 'lucide-react';
 import type { OrderType } from "@/store/pos.store";
 
 const ClientHeader = () => {
@@ -196,13 +191,13 @@ const ClientHeader = () => {
                     setIsOrderModalOpen(true)
                     setIsMainMenuOpen(false)
                 }}>
-                    <span> < ShoppingBag size={32} /> </span>
+                    <span><ShoppingBag size={32} /></span>
                 </div>
                 <div onClick={() => {
                     setIsReturnModalOpen(true)
                     setIsMainMenuOpen(false)
                 }}>
-                    <span><ReplyIcon size={32} /></span>
+                    <span><Reply size={32} /></span>
                 </div>
                 <div onClick={() => {
                     setIsOrderActionModalOpen(true)
@@ -219,7 +214,7 @@ const ClientHeader = () => {
                         onClick={() => setIsMainMenuOpen(!isMainMenuOpen)}
                         className="cursor-pointer"
                     >
-                        <MenuIcon style={{ fontSize: 32 }} />
+                        <Menu size={32} />
                     </span>
 
                     {isMainMenuOpen && (
@@ -244,7 +239,7 @@ const ClientHeader = () => {
                                     setIsMainMenuOpen(false)
                                 }}
                                 className="flex items-center gap-3 px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">
-                                <ReplyIcon fontSize="small" /> Chọn hóa đơn trả hàng
+                                <Reply size={18} /> Chọn hóa đơn trả hàng
                             </div>
 
                             <div className="flex items-center gap-3 px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">
@@ -260,11 +255,11 @@ const ClientHeader = () => {
                             </div>
 
                             <div className="flex items-center gap-3 px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">
-                                <InformationCircle size={18} /> Phím tắt
+                                <Info size={18} /> Phím tắt
                             </div>
 
                             <div className="flex items-center gap-3 px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">
-                                <InsertChart size={18} /> Quản lý
+                                <ChartPie size={18} /> Quản lý
                             </div>
 
                             <div className="border-t my-1"></div>
