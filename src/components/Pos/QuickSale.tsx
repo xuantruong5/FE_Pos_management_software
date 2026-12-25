@@ -9,6 +9,7 @@ const Quicksale = () => {
   const [activeTab, setActiveTab] = useState<"general" | "invoice">("general");
   const [avatar, setAvatar] = useState<string | null>(null);
   const [taxCode, setTaxCode] = useState("");
+  const [discount, setDiscount] = useState(0);
 
   const addProduct = usePosStore((s) => s.addProduct); // chọn sản phẩm 
   const currentInvoiceId = usePosStore(
@@ -20,6 +21,9 @@ const Quicksale = () => {
   const currentInvoice = invoices.find(
     (inv) => inv.id === currentInvoiceId
   );
+
+  const totalAmount = currentInvoice?.total || 0;
+  const payableAmount = Math.max(0, totalAmount - discount);
   return (
     <div className="quicksale">
       {/* Khu vực sản phẩm */}
@@ -27,6 +31,8 @@ const Quicksale = () => {
         <div
           style={{
             flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
             borderRadius: "12px",
             padding: "16px",
             background: "#fff",
@@ -55,7 +61,7 @@ const Quicksale = () => {
               <div>
                 {(
                   item.price * item.quantity
-                ).toLocaleString()}
+                ).toLocaleString("vi-VN")}
                 ₫
               </div>
             </div>
@@ -116,16 +122,8 @@ const Quicksale = () => {
                     </span>
                   </div>
 
-                  <button
-                    onClick={() => setOpenaddCustomer(false)}
-                    className="text-3xl text-gray-500 hover:text-black 
-                                                            text-3xl
-                                                            text-gray-500
-                                                            hover:text-red-500
-                                                            hover:rotate-90
-                                                            transition-all
-                                                            duration-300"
-                  >
+                  <button onClick={() => setOpenaddCustomer(false)}
+                    className="text-3xl text-gray-500 hover:text-black  text-3xl text-gray-500 hover:text-red-500 hover:rotate-90 transition-all duration-300" >
                     ×
                   </button>
                 </div>
@@ -679,17 +677,33 @@ const Quicksale = () => {
         <div className="summary">
           <div>
             <span>Tổng tiền hàng</span>
-            <span>0</span>
+            <span>{totalAmount.toLocaleString("vi-VN")}</span>
           </div>
 
           <div>
             <span>Giảm giá</span>
-            <span>0</span>
+            <input
+              type="text"
+              value={discount ? discount.toLocaleString("vi-VN") : ""}
+              placeholder="0"
+              onChange={(e) => {
+                const val = Number(e.target.value.replace(/\D/g, "")) || 0;
+                setDiscount(Math.min(val, totalAmount));
+              }}
+              style={{
+                width: "120px",
+                border: "none",
+                borderBottom: "1px solid #d1d5db",
+                outline: "none",
+                textAlign: "right",
+                background: "transparent",
+              }}
+            />
           </div>
 
           <div className="total">
             <span>Khách cần trả</span>
-            <span>0</span>
+            <span>{payableAmount.toLocaleString("vi-VN")}</span>
           </div>
         </div>
 

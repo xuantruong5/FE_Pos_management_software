@@ -4,6 +4,8 @@ import { Pencil, Search, Plus, ChevronDown, MapPin, Package, Truck, Trash2, } fr
 import { useState } from "react";
 const Deliverysale = () => {
     const [openDiscount, setOpenDiscount] = useState(false);
+    const [discountValue, setDiscountValue] = useState(0);
+    const [discountType, setDiscountType] = useState<"VND" | "%">("VND");
     const [openaddCustomer, setOpenaddCustomer] = useState(false);
     const [activeTab, setActiveTab] = useState<"general" | "invoice">("general");
     const [avatar, setAvatar] = useState<string | null>(null);
@@ -58,6 +60,13 @@ const Deliverysale = () => {
         (inv) => inv.id === currentInvoiceId
     );
 
+    const totalAmount = currentInvoice?.total || 0;
+    const discountAmount =
+        discountType === "%"
+            ? Math.round((totalAmount * Math.min(discountValue, 100)) / 100)
+            : Math.min(discountValue, totalAmount);
+    const payableAmount = Math.max(0, totalAmount - discountAmount);
+
 
     return (
         <div className="delivery-sale">
@@ -65,6 +74,8 @@ const Deliverysale = () => {
                 <div
                     style={{
                         flex: 1,
+                        minHeight: 0,
+                        overflowY: "auto",
                         borderRadius: "12px",
                         padding: "16px",
                         background: "#fff",
@@ -93,7 +104,7 @@ const Deliverysale = () => {
                             <div>
                                 {(
                                     item.price * item.quantity
-                                ).toLocaleString()}
+                                ).toLocaleString("vi-VN")}
                                 ₫
                             </div>
                         </div>
@@ -107,24 +118,48 @@ const Deliverysale = () => {
                     <div className="order-summary">
                         <div className="summary-row">
                             <span>Tổng tiền hàng</span>
-                            <span>0</span>
+                            <span>{totalAmount.toLocaleString("vi-VN")}</span>
                         </div>
                         <div className="summary-row discount-row"
                             onClick={() => setOpenDiscount(true)}>
                             <span>Giảm giá</span>
-                            <span>0</span>
+                            <span>{discountAmount.toLocaleString("vi-VN")}</span>
 
                             {openDiscount && (
-                                <div className="discount-popup">
+                                <div className="discount-popup" onClick={(e) => e.stopPropagation()}>
                                     <div className="discount-content">
                                         <span>Giảm giá</span>
                                         <div className="discount-input-box">
-                                            <input type="text" />
-                                            <button className="active-btn">VND</button>
-                                            <button>%</button>
+                                            <input
+                                                type="text"
+                                                value={discountValue || ""}
+                                                placeholder="0"
+                                                onChange={(e) => {
+                                                    const val = Number(e.target.value.replace(/\D/g, "")) || 0;
+                                                    setDiscountValue(discountType === "%" ? Math.min(val, 100) : val);
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setDiscountType("VND")}
+                                                className={discountType === "VND" ? "active-btn" : ""}
+                                            >
+                                                VND
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setDiscountType("%");
+                                                    setDiscountValue((prev) => Math.min(prev, 100));
+                                                }}
+                                                className={discountType === "%" ? "active-btn" : ""}
+                                            >
+                                                %
+                                            </button>
                                         </div>
                                     </div>
                                     <button
+                                        type="button"
                                         className="close-popup"
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -140,7 +175,7 @@ const Deliverysale = () => {
 
                         <div className="summary-row total">
                             <span>Khách cần trả</span>
-                            <span>0</span>
+                            <span>{payableAmount.toLocaleString("vi-VN")}</span>
                         </div>
                     </div>
                 </div>
@@ -324,20 +359,7 @@ const Deliverysale = () => {
                                                         .getElementById("avatar-upload")
                                                         ?.click()
                                                 }
-                                                className="
-                                                                        mt-5
-                                                                        px-5
-                                                                        py-2
-                                                                        border
-                                                                        border-blue-500
-                                                                        text-blue-500
-                                                                        rounded-lg
-                                                                        transition-all
-                                                                        duration-300
-                                                                        hover:bg-blue-500
-                                                                        hover:text-white
-                                                                        hover:shadow-lg
-                                                                        hover:-translate-y-1"
+                                                className=" mt-5 px-5 py-2 border  border-blue-500 text-blue-500 rounded-lg transition-all duration hover:bg-blue-500 hover:text-white hover:shadow-lg hover:-translate-y-1"
                                             >
                                                 Chọn ảnh
                                             </button>
@@ -345,57 +367,29 @@ const Deliverysale = () => {
 
                                         {/* Form */}
                                         <div className="flex-1 grid grid-cols-2 gap-x-12 gap-y-6">
-
                                             <div>
-
                                                 <label className="font-medium">
-
                                                     Mã khách hàng
-
                                                 </label>
-
                                                 <input
-
                                                     className="w-full border-b outline-none py-2"
-
                                                     placeholder="Mã mặc định"
-
                                                 />
-
                                             </div>
-
-
-
                                             <div>
-
                                                 <label className="font-medium">Nhóm</label>
-
                                                 <input
-
                                                     className="w-full border-b outline-none py-2"
-
                                                 />
-
                                             </div>
-
-
-
                                             <div>
-
                                                 <label className="font-medium">
-
                                                     Tên khách hàng
-
                                                 </label>
-
                                                 <input
-
                                                     className="w-full border-b outline-none py-2"
-
                                                     placeholder="Bắt buộc"
-
                                                 />
-
                                             </div>
 
 
@@ -1086,7 +1080,7 @@ const Deliverysale = () => {
                         </button>
                     </div>
                     <span className=" text-[20px] font-bold ">
-                        0
+                        {codEnabled ? payableAmount.toLocaleString("vi-VN") : 0}
                     </span>
                 </div>
             </div>

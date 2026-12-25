@@ -2,13 +2,11 @@
 
 import { Search, SlidersHorizontal, Plus, ChevronDown, FileUp, FileDown, List, Settings, CircleHelp, ChevronRight, CalendarDays, Trash2, Copy, PencilLine, Printer, Ellipsis, FileInput, X, ChevronUp, Info, Image as ImageIcon, Check, Tag, FileSymlink, PrinterCheck, Download, MoreHorizontal, RefreshCw, } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import AddProduct from "../model/add";
 import AddDV from "../model/addDV";
 import AddCombo from "../model/addCombo";
 import { apiFetch } from "@/lib/api";
-import { getToken, removeToken } from "@/lib/auth";
 
 interface ApiProductRecord {
     id: number;
@@ -35,6 +33,8 @@ interface ApiProductRecord {
 
 interface ApiProductInventory {
     id_product: number;
+    id_location?: number | null;
+    ten_vi_tri?: string | null;
     so_luong_ton: string | number;
     ton_kho_toi_thieu: string | number;
     ton_kho_toi_da: string | number;
@@ -68,16 +68,6 @@ interface ProductsApiResponse {
     variants?: Record<string, unknown>[];
     prices?: ApiProductPrice[];
     units?: Record<string, unknown>[];
-}
-
-function isAuthErrorMessage(message?: string): boolean {
-    if (!message) return false;
-    const normalized = message.toLowerCase();
-    return (
-        normalized.includes("unauthenticated") ||
-        normalized.includes("đăng nhập") ||
-        normalized.includes("token")
-    );
 }
 
 interface ProductItem {
@@ -212,7 +202,7 @@ function mapProductsResponse(response: ProductsApiResponse): {
             prices: pricesByProduct.get(item.id) ?? [],
             brand: item.ten_thuong_hieu || "",
             stock: toNumber(inv?.so_luong_ton),
-            location: "",
+            location: inv?.ten_vi_tri || "",
             weight: toNumber(item.trong_luong),
             ordered: toNumber(item.khach_dat),
             createdAt: formatCreatedAt(item.created_at),
@@ -256,7 +246,6 @@ function mapProductsResponse(response: ProductsApiResponse): {
 
 
 const Product = () => {
-    const router = useRouter();
     const columns = [
         "Hình ảnh",
         "Mã hàng",
@@ -325,13 +314,6 @@ const Product = () => {
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
 
     const loadProducts = useCallback(async () => {
-        const token = getToken();
-        if (!token) {
-            router.replace("/auth/login");
-            return;
-        }
-
-        let redirecting = false;
         try {
             setLoading(true);
             setErrorMessage("");
@@ -340,12 +322,6 @@ const Product = () => {
             });
 
             if (response.status === false || response.success === false) {
-                if (response.status === false || isAuthErrorMessage(response.message)) {
-                    redirecting = true;
-                    removeToken();
-                    router.replace("/auth/login");
-                    return;
-                }
                 throw new Error(response.message || "Không thể tải danh sách sản phẩm");
             }
 
@@ -357,21 +333,13 @@ const Product = () => {
                 result.products.filter((item) => item.isBestSeller).map((item) => item.id)
             );
         } catch (error) {
-            if (error instanceof Error && isAuthErrorMessage(error.message)) {
-                redirecting = true;
-                removeToken();
-                router.replace("/auth/login");
-                return;
-            }
             setErrorMessage(
                 error instanceof Error ? error.message : "Không thể tải danh sách sản phẩm"
             );
         } finally {
-            if (!redirecting) {
-                setLoading(false);
-            }
+            setLoading(false);
         }
-    }, [router]);
+    }, []);
 
     useEffect(() => {
         loadProducts();

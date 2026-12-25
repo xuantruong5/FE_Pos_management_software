@@ -46,7 +46,7 @@ const ImportPage = () => {
             { label: "Năm nay (âm lịch)", value: "this_lunar_year" },
             { label: "Năm trước (âm lịch)", value: "last_lunar_year" },
         ],
-    };
+    }
 
     // tùy chỉnh 
     const [createdTime, setCreatedTime] = useState("all");
