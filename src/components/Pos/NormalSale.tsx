@@ -1,6 +1,6 @@
 "use client";
 import { Plus, List, Funnel, Image as ImageIcon, Search, Trash2, Minus, MoreVertical, ChevronDown, Check, ShoppingCart, } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Drawer, Input, Tree } from "antd";
 import { SearchOutlined } from "@mui/icons-material";
 import DirectionsRunOutlinedIcon from '@mui/icons-material/DirectionsRunOutlined';
@@ -14,349 +14,32 @@ import {
 } from "@mui/material";
 
 import { usePosStore } from "@/store/pos.store";
+import { apiFetch } from "@/lib/api";
 
-const products = [
-    { images: "https://cdn.hstatic.net/products/1000193091/ang-ren-thua-vinahardware-wood-screws_437d9b6e5ec448e1aafc27754bbaab35_0f28a25e03d04774af9d23c0f3a8db71.jpg", ma: "555532839283", name: "Vít đầu bằng răng thưa M4", price: "12000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Sữa rửa mặt Kose Nhật 220g", price: "95000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "P/S kem đánh răng trà xanh 180g", price: "35000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Lương khô hạt dinh dưỡng 80g", price: "10000" },
-    { images: "michinh.jpg", ma: "555532839283", name: "Mì chính Ajinomoto Nhật 1kg", price: "185000" },
-    { images: "xitvime.jpg", ma: "555532839283", name: "Xịt môi trường Vime Frondog", price: "78000" },
-    { images: "khaydasilicon1.jpg", ma: "555532839283", name: "Khay đá silicon 14 viên", price: "45000" },
-    { images: "mangboc.jpg", ma: "555532839283", name: "Màng bọc thực phẩm PVC", price: "25000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Túi thơm Hygiene đen 8ml", price: "32000" },
-    { images: "keosocola.jpg", ma: "555532839283", name: "Kẹo socola sữa Popit", price: "18000" },
-    { images: "nuocnghe.jpg", ma: "555532839283", name: "Nước nghệ Hàn Quốc Curcumin", price: "65000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Kẹo thạch Zai Zai", price: "22000" },
-    { images: "satuoi.jpg", ma: "555532839283", name: "Sả tươi 500g", price: "15000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Sealect cá ngừ ngâm dầu", price: "42000" },
-    { images: "mauacrylic.jpg", ma: "555532839283", name: "Màu dạ acrylic 60 màu", price: "99000" },
-    { images: "banhbao.jpg", ma: "555532839283", name: "Bánh bao Thọ Phát trái đào", price: "28000" },
-    { images: "khaydasilicon2.jpg", ma: "555532839283", name: "Khay đá silicon 213", price: "50000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Sủi cảo tôm thịt Cholimex", price: "55000" },
-    { images: "kiwi.jpg", ma: "555532839283", name: "Kiwi vàng New Zealand 3.5kg", price: "320000" },
-    { images: "suadac.jpg", ma: "555532839283", name: "Sữa đặc Ông Thọ trắng", price: "29000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Kẹo dẻo cốt trái cây xoài", price: "27000" },
-    { images: "coca.jpg", ma: "555532839283", name: "Coca Cola lon 330ml", price: "12000" },
-    { images: "pepsi.jpg", ma: "555532839283", name: "Pepsi chai 1.5L", price: "18000" },
-    { images: "banhquy.jpg", ma: "555532839283", name: "Bánh quy bơ hộp thiếc", price: "89000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Cà phê hòa tan G7", price: "45000" },
-    { images: "traxanh.jpg", ma: "555532839283", name: "Trà xanh đóng chai 500ml", price: "10000" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Nước suối Aquafina", price: "8000" },
-    { images: "mytom.jpg", ma: "555532839283", name: "Mì tôm Hảo Hảo", price: "4500" },
-    { images: "https://wowmart.vn/wp-content/uploads/2015/07/sua-rua-mat-lam-trang-da-kose-softymo-white-nhat-ban-190g-220g-knc.jpg", ma: "555532839283", name: "Dầu ăn Simply 1L", price: "52000" },
-    { images: "duong.jpg", ma: "555532839283", name: "Đường trắng Biên Hòa 1kg", price: "24000" }
-];
+interface PosProduct {
+    id: number;
+    id_category: number | null;
+    ma: string;
+    name: string;
+    price: number;
+    images: string;
+    stock: number;
+    brand: string;
+    location: string;
+}
 
-const treeData = [
-    {
-        title: "Tất Cả",
-        key: "0",
-        children: [{} as any],
-    },
-    {
-        title: "Bánh, kẹo, snack",
-        key: "1",
-        children: [
-            {
-                title: "Bánh",
-                key: "1-1",
-            },
-            {
-                title: "Kẹo",
-                key: "1-2",
-                children: [
-                    {
-                        title: "Kẹo dẻo, kẹo marshmallow",
-                        key: "1-2-1",
-                    },
-                    {
-                        title: "Socola",
-                        key: "1-2-2",
-                    },
-                ],
-            },
-            {
-                title: "Mứt, thạch, rong biển",
-                key: "1-3",
-                children: [
-                    {
-                        title: "Rau câu, thạch",
-                        key: "1-3-1",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Chăm sóc cá nhân",
-        key: "2",
-        children: [
-            {
-                title: "Chăm sóc tóc",
-                key: "2-1",
-            },
-            {
-                title: "Chăm sóc da",
-                key: "2-2",
-            },
-            {
-                title: "Vệ sinh cá nhân",
-                key: "2-3",
-                children: [
-                    {
-                        title: "Kem đánh răng",
-                        key: "2-3-1",
-                    },
-                    {
-                        title: "Bàn chải đánh răng",
-                        key: "2-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Chăm sóc nhà cửa",
-        key: "3",
-        children: [
-            {
-                title: "Nước giặt",
-                key: "3-1",
-            },
-            {
-                title: "Nước rửa chén",
-                key: "3-2",
-            },
-            {
-                title: "Vệ sinh nhà cửa",
-                key: "3-3",
-                children: [
-                    {
-                        title: "Nước lau sàn",
-                        key: "3-3-1",
-                    },
-                    {
-                        title: "Nước tẩy rửa",
-                        key: "3-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Chăm sóc thú cưng",
-        key: "4",
-        children: [
-            {
-                title: "Thức ăn cho chó",
-                key: "4-1",
-            },
-            {
-                title: "Thức ăn cho mèo",
-                key: "4-2",
-            },
-            {
-                title: "Phụ kiện thú cưng",
-                key: "4-3",
-            },
-        ],
-    },
-    {
-        title: "Dầu ăn, nước chấm, gia vị",
-        key: "5",
-        children: [
-            {
-                title: "Dầu ăn",
-                key: "5-1",
-            },
-            {
-                title: "Nước mắm",
-                key: "5-2",
-            },
-            {
-                title: "Gia vị",
-                key: "5-3",
-                children: [
-                    {
-                        title: "Muối",
-                        key: "5-3-1",
-                    },
-                    {
-                        title: "Đường",
-                        key: "5-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Đồ uống",
-        key: "6",
-        children: [
-            {
-                title: "Nước ngọt",
-                key: "6-1",
-            },
-            {
-                title: "Nước suối",
-                key: "6-2",
-            },
-            {
-                title: "Trà, cà phê",
-                key: "6-3",
-                children: [
-                    {
-                        title: "Trà đóng chai",
-                        key: "6-3-1",
-                    },
-                    {
-                        title: "Cà phê hòa tan",
-                        key: "6-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Gạo, Bột và thực phẩm khô",
-        key: "7",
-        children: [
-            {
-                title: "Gạo",
-                key: "7-1",
-            },
-            {
-                title: "Bột",
-                key: "7-2",
-            },
-            {
-                title: "Mì, nui",
-                key: "7-3",
-                children: [
-                    {
-                        title: "Mì gói",
-                        key: "7-3-1",
-                    },
-                    {
-                        title: "Nui",
-                        key: "7-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Nhà Cửa Đời Sống",
-        key: "8",
-        children: [
-            {
-                title: "Đồ gia dụng",
-                key: "8-1",
-            },
-            {
-                title: "Dụng cụ nhà bếp",
-                key: "8-2",
-            },
-            {
-                title: "Đồ dùng sinh hoạt",
-                key: "8-3",
-            },
-        ],
-    },
-    {
-        title: "Rau, Củ, Trái Cây",
-        key: "9",
-        children: [
-            {
-                title: "Rau xanh",
-                key: "9-1",
-            },
-            {
-                title: "Củ",
-                key: "9-2",
-            },
-            {
-                title: "Trái cây",
-                key: "9-3",
-                children: [
-                    {
-                        title: "Trái cây nội địa",
-                        key: "9-3-1",
-                    },
-                    {
-                        title: "Trái cây nhập khẩu",
-                        key: "9-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Sữa, sản phẩm từ sữa",
-        key: "10",
-        children: [
-            {
-                title: "Sữa tươi",
-                key: "10-1",
-            },
-            {
-                title: "Sữa chua",
-                key: "10-2",
-            },
-            {
-                title: "Phô mai",
-                key: "10-3",
-            },
-        ],
-    },
-    {
-        title: "Thịt, Trứng, Thủy Hải Sản",
-        key: "11",
-        children: [
-            {
-                title: "Thịt heo",
-                key: "11-1",
-            },
-            {
-                title: "Thịt bò",
-                key: "11-2",
-            },
-            {
-                title: "Hải sản",
-                key: "11-3",
-                children: [
-                    {
-                        title: "Cá",
-                        key: "11-3-1",
-                    },
-                    {
-                        title: "Tôm",
-                        key: "11-3-2",
-                    },
-                ],
-            },
-        ],
-    },
-    {
-        title: "Thực phẩm đông mát",
-        key: "12",
-        children: [
-            {
-                title: "Thực phẩm đông lạnh",
-                key: "12-1",
-            },
-            {
-                title: "Kem",
-                key: "12-2",
-            },
-            {
-                title: "Xúc xích, chả",
-                key: "12-3",
-            },
-        ],
-    },
-];
+interface ApiCategory {
+    id: number;
+    id_parent: number | null;
+    ten_danh_muc: string;
+    trang_thai?: number;
+}
+
+interface TreeNodeItem {
+    title: string;
+    key: string;
+    children?: TreeNodeItem[];
+}
 const sellers = [
     "tramy",
     "Hoàng - Kinh Doanh",
@@ -375,7 +58,109 @@ const Normalsale = () => {
     const [taxCode, setTaxCode] = useState("");
     const [openFilter, setOpenFilter] = useState(false);
     const [checkedKeys, setCheckedKeys] = useState<React.Key[]>([]);
+    const [appliedCategoryKeys, setAppliedCategoryKeys] = useState<React.Key[]>([]);
     const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
+    const [categorySearch, setCategorySearch] = useState("");
+    const [products, setProducts] = useState<PosProduct[]>([]);
+    const [rawCategories, setRawCategories] = useState<ApiCategory[]>([]);
+    const [loadingProducts, setLoadingProducts] = useState(true);
+    const [loadError, setLoadError] = useState("");
+
+    useEffect(() => {
+        const apiOrigin = (process.env.NEXT_PUBLIC_API_URL || "")
+            .replace(/\/api\/?$/, "")
+            .replace(/\/$/, "");
+
+        Promise.all([
+            apiFetch<{ success?: boolean; status?: boolean; message?: string; data?: ApiCategory[] }>("product-category"),
+            apiFetch<{
+                success?: boolean;
+                status?: boolean;
+                message?: string;
+                data?: {
+                    id: number;
+                    id_category: number | null;
+                    ten_san_pham: string;
+                    ma_san_pham: string;
+                    hinh_anh: string | null;
+                    gia_ban: string | number | null;
+                    trang_thai: number;
+                    ten_thuong_hieu: string | null;
+                }[];
+                inventory?: { id_product: number; id_location?: number | null; ten_vi_tri?: string | null; so_luong_ton: string | number }[];
+            }>("products"),
+        ])
+            .then(([catRes, prodRes]) => {
+                setRawCategories(catRes.data ?? []);
+
+                const stockMap = new Map<number, number>();
+                const locationMap = new Map<number, string[]>();
+                (prodRes.inventory ?? []).forEach((inv) => {
+                    stockMap.set(inv.id_product, (stockMap.get(inv.id_product) ?? 0) + Number(inv.so_luong_ton || 0));
+                    if (inv.ten_vi_tri) {
+                        const list = locationMap.get(inv.id_product) ?? [];
+                        if (!list.includes(inv.ten_vi_tri)) list.push(inv.ten_vi_tri);
+                        locationMap.set(inv.id_product, list);
+                    }
+                });
+
+                const mapped = (prodRes.data ?? [])
+                    .filter((p) => p.trang_thai === 1)
+                    .map((p) => {
+                        const img = !p.hinh_anh
+                            ? ""
+                            : p.hinh_anh.startsWith("http") || p.hinh_anh.startsWith("/")
+                                ? p.hinh_anh
+                                : apiOrigin
+                                    ? `${apiOrigin}/${p.hinh_anh.replace(/^\//, "")}`
+                                    : p.hinh_anh;
+                        return {
+                            id: p.id,
+                            id_category: p.id_category,
+                            ma: p.ma_san_pham || "",
+                            name: p.ten_san_pham || "",
+                            price: Number(p.gia_ban || 0),
+                            images: img,
+                            stock: stockMap.get(p.id) ?? 0,
+                            brand: p.ten_thuong_hieu || "",
+                            location: (locationMap.get(p.id) ?? []).join(", "),
+                        };
+                    });
+
+                setProducts(mapped);
+            })
+            .catch((err) => {
+                setLoadError(err instanceof Error ? err.message : "Không thể tải dữ liệu");
+            })
+            .finally(() => setLoadingProducts(false));
+    }, []);
+
+    const treeData = useMemo<TreeNodeItem[]>(() => {
+        const keyword = categorySearch.trim().toLowerCase();
+        if (keyword) {
+            return rawCategories
+                .filter((c) => c.trang_thai !== 0 && c.ten_danh_muc.toLowerCase().includes(keyword))
+                .map((c) => ({ title: c.ten_danh_muc, key: String(c.id) }));
+        }
+        const build = (parentId: number | null = null): TreeNodeItem[] =>
+            rawCategories
+                .filter((c) => c.trang_thai !== 0 && c.id_parent === parentId)
+                .map((c) => {
+                    const children = build(c.id);
+                    return children.length
+                        ? { title: c.ten_danh_muc, key: String(c.id), children }
+                        : { title: c.ten_danh_muc, key: String(c.id) };
+                });
+        return [{ title: "Tất Cả", key: "0", children: [{} as any] }, ...build()];
+    }, [rawCategories, categorySearch]);
+
+    const filteredProducts = useMemo(() => {
+        if (appliedCategoryKeys.length === 0 || appliedCategoryKeys.includes("0")) {
+            return products;
+        }
+        const keySet = new Set(appliedCategoryKeys.map(String));
+        return products.filter((p) => p.id_category !== null && keySet.has(String(p.id_category)));
+    }, [products, appliedCategoryKeys]);
 
     const productAreaRef = useRef<HTMLDivElement>(null);
     const [itemsPerPage, setItemsPerPage] = useState(21);
@@ -406,8 +191,8 @@ const Normalsale = () => {
             );
         };
     }, []);
-    const totalPages = Math.ceil(products.length / itemsPerPage);
-    const currentProducts = products.slice(
+    const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+    const currentProducts = filteredProducts.slice(
         (currentPage - 1) * itemsPerPage,
         currentPage * itemsPerPage
     );
@@ -468,6 +253,9 @@ const Normalsale = () => {
     const [detailQty, setDetailQty] = useState(1); // chi tiết 
 
     const [openPayment, setOpenPayment] = useState(false); // thanh toán 
+    const [discount, setDiscount] = useState(0);
+    const [paymentMethod, setPaymentMethod] = useState("cash");
+    const [customerPaid, setCustomerPaid] = useState(0);
     const [showSellerDropdown, setShowSellerDropdown] = useState(false);// mo cho nguoi ban
     const [selectedSeller, setSelectedSeller] = useState("tramy"); // mo cho nguoi ban 
     const [showPaymentDropdown, setShowPaymentDropdown] = useState(false); // cho ban truc tiep hay gian tiep 
@@ -499,6 +287,27 @@ const Normalsale = () => {
             0
         ) || 0; // tổng số lượng sản phẩm trong hóa đơn
 
+    const totalAmount = currentInvoice?.total || 0;
+    const payableAmount = Math.max(0, totalAmount - discount);
+    const changeAmount = Math.max(0, customerPaid - payableAmount);
+
+    const cashSuggestions = useMemo(() => {
+        if (payableAmount <= 0) return [0];
+        const candidates = [
+            payableAmount,
+            Math.ceil(payableAmount / 10000) * 10000,
+            10000,
+            20000,
+            50000,
+            100000,
+            200000,
+            500000,
+            Math.ceil(payableAmount / 100000) * 100000,
+            Math.ceil(payableAmount / 500000) * 500000,
+        ].filter((v) => v >= payableAmount);
+        return Array.from(new Set(candidates)).sort((a, b) => a - b).slice(0, 6);
+    }, [payableAmount]);
+
 
 
 
@@ -516,6 +325,7 @@ const Normalsale = () => {
             <div
                 style={{
                     flex: 2,
+                    minHeight: 0,
                     display: "flex",
                     flexDirection: "column",
                     gap: "12px",
@@ -525,6 +335,8 @@ const Normalsale = () => {
                 <div
                     style={{
                         flex: 1,
+                        minHeight: 0,
+                        overflowY: "auto",
                         background: "#fff",
                         borderRadius: "12px",
                         padding: "16px",
@@ -698,313 +510,6 @@ const Normalsale = () => {
                                                 </div>
                                             </div>
                                         )}
-                                        {openDetail && selectedItem && (
-                                            <div
-                                                onClick={() => setOpenDetail(false)}
-                                                style={{
-                                                    position: "fixed",
-                                                    inset: 0,
-                                                    background: "rgba(0,0,0,0.3)",
-                                                    zIndex: 9999,
-                                                    display: "flex",
-                                                    justifyContent: "flex-end",
-                                                }}
-                                            >
-                                                <div
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    style={{
-                                                        width: "1000px",
-                                                        height: "100vh",
-                                                        background: "#fff",
-                                                        overflowY: "auto",
-                                                        overflow: "hidden",
-                                                        boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
-                                                    }}
-                                                >
-                                                    {/* Header */}
-                                                    <div
-                                                        style={{
-                                                            padding: "20px 40px",
-                                                            borderBottom: "1px solid #eee",
-                                                            display: "flex",
-                                                            justifyContent: "space-between",
-                                                            alignItems: "center",
-                                                        }}
-                                                    >
-                                                        <h2
-                                                            style={{
-                                                                margin: 0,
-                                                                fontSize: "30px",
-                                                                fontWeight: 600,
-                                                            }}
-                                                        >
-                                                            {selectedItem.name}
-                                                        </h2>
-
-                                                        <button
-                                                            onClick={() => setOpenDetail(false)}
-                                                            className="text-3xl text-gray-500 hover:text-black 
-                                                                text-3xl
-                                                                text-gray-500
-                                                                hover:text-red-500
-                                                                hover:rotate-90
-                                                                transition-all
-                                                                duration-300"
-                                                        >
-                                                            ×
-                                                        </button>
-                                                    </div>
-
-                                                    {/* Nội dung */}
-                                                    <div
-                                                        style={{
-                                                            display: "flex",
-                                                            gap: "40px",
-                                                            padding: "0 40px",
-                                                            borderBottom: "1px solid #eee",
-                                                        }}
-                                                    >
-                                                        <div
-                                                            style={{
-                                                                padding: "16px 0",
-                                                                color: "#1677ff",
-                                                                borderBottom: "2px solid #1677ff",
-                                                                fontWeight: 600,
-                                                            }}
-                                                        >
-                                                            Thông tin chung
-                                                        </div>
-                                                        <div
-                                                            style={{
-                                                                padding: "16px 0",
-                                                                color: "#999",
-                                                            }}
-                                                        >
-                                                            Mô tả chi tiết
-                                                        </div>
-                                                    </div>
-                                                    <div style={{
-                                                        display: "flex",
-                                                        gap: "50px",
-                                                        padding: "40px",
-                                                        minHeight: "500px",
-                                                    }} >
-                                                        <div style={{
-                                                            width: "320px",
-                                                            textAlign: "center",
-                                                        }}>
-                                                            <img
-                                                                src={selectedItem.images}
-                                                                alt={selectedItem.name}
-                                                                style={{
-                                                                    width: "100%",
-                                                                    objectFit: "contain",
-                                                                }}
-                                                            />
-                                                            <div
-                                                                style={{
-                                                                    marginTop: "20px",
-                                                                    fontSize: "12px",
-                                                                    color: "#999",
-                                                                }}
-                                                            >
-                                                                {selectedItem.ma}
-                                                            </div>
-                                                        </div>
-                                                        <div style={{ flex: 1 }}>
-                                                            <div style={{
-                                                                display: "flex",
-                                                                alignItems: "center",
-                                                                gap: "30px",
-                                                                marginBottom: "30px",
-                                                            }}>
-                                                                <span
-                                                                    style={{
-                                                                        fontSize: "20px",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    Giá bán:
-                                                                </span>
-                                                                <span
-                                                                    style={{
-                                                                        color: "#1677ff",
-                                                                        fontSize: "25px",
-                                                                        fontWeight: 700,
-                                                                    }}
-                                                                >
-                                                                    {selectedItem.price.toLocaleString()}
-                                                                </span>
-                                                            </div>
-                                                            <div
-                                                                style={{
-                                                                    display: "flex",
-                                                                    alignItems: "center",
-                                                                    gap: "15px",
-                                                                    marginBottom: "40px",
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    style={{
-                                                                        width: "100px",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    Số lượng:
-                                                                </span>
-
-                                                                <button
-                                                                    onClick={() => {
-                                                                        if (detailQty > 1) {
-                                                                            setDetailQty(detailQty - 1);
-                                                                        }
-                                                                    }}
-                                                                    style={{
-                                                                        width: "36px",
-                                                                        height: "36px",
-                                                                        borderRadius: "50%",
-                                                                        border: "1px solid #ddd",
-                                                                        background: "#f5f5f5",
-                                                                        cursor: "pointer",
-                                                                    }}
-                                                                >
-                                                                    -
-                                                                </button>
-
-                                                                <input
-                                                                    value={detailQty}
-                                                                    readOnly
-                                                                    style={{
-                                                                        width: "60px",
-                                                                        textAlign: "center",
-                                                                        border: "none",
-                                                                        borderBottom: "1px solid #ddd",
-                                                                        fontSize: "18px",
-                                                                    }}
-                                                                />
-
-                                                                <button
-                                                                    onClick={() => {
-                                                                        setDetailQty(detailQty + 1);
-                                                                    }}
-                                                                    style={{
-                                                                        width: "36px",
-                                                                        height: "36px",
-                                                                        borderRadius: "50%",
-                                                                        border: "1px solid #ddd",
-                                                                        background: "#f5f5f5",
-                                                                        cursor: "pointer",
-                                                                    }}
-                                                                >
-                                                                    +
-                                                                </button>
-
-                                                                <span>
-                                                                    <b>Tồn:</b> {selectedItem.stock || 20}
-                                                                </span>
-
-                                                                <span
-                                                                    style={{
-                                                                        color: "#ddd",
-                                                                    }}
-                                                                >
-                                                                    |
-                                                                </span>
-
-                                                                <span>
-                                                                    <b>Có thể bán:</b>{" "}
-                                                                    {selectedItem.available || 20}
-                                                                </span>
-                                                            </div>
-                                                            <div
-                                                                style={{
-                                                                    padding: "16px 0",
-                                                                    borderBottom: "1px dashed #ddd",
-                                                                    display: "flex",
-                                                                }}
-                                                            >
-                                                                <div
-                                                                    style={{
-                                                                        width: "120px",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    Thương hiệu:
-                                                                </div>
-
-                                                                <div>{selectedItem.brand || ""}</div>
-                                                            </div>
-                                                            <div
-                                                                style={{
-                                                                    padding: "16px 0",
-                                                                    borderBottom: "1px dashed #ddd",
-                                                                    display: "flex",
-                                                                }}
-                                                            >
-                                                                <div
-                                                                    style={{
-                                                                        width: "120px",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    Vị trí:
-                                                                </div>
-
-                                                                <div>{selectedItem.location || ""}</div>
-                                                            </div>
-
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        style={{
-                                                            borderTop: "1px solid #eee",
-                                                            padding: "20px 40px",
-                                                            display: "flex",
-                                                            justifyContent: "flex-end",
-                                                            gap: "15px",
-                                                        }}
-                                                    >
-                                                        <button
-                                                            onClick={() => setOpenDetail(false)}
-                                                            style={{
-                                                                padding: "12px 30px",
-                                                                border: "1px solid #1677ff",
-                                                                background: "#fff",
-                                                                color: "#1677ff",
-                                                                borderRadius: "8px",
-                                                                cursor: "pointer",
-                                                            }}
-                                                        >
-                                                            Bỏ qua
-                                                        </button>
-
-                                                        <button
-                                                            onClick={() => {
-                                                                updateQuantity(
-                                                                    currentInvoice.id,
-                                                                    selectedItem.id,
-                                                                    detailQty
-                                                                );
-
-                                                                setOpenDetail(false);
-                                                            }}
-                                                            style={{
-                                                                padding: "12px 40px",
-                                                                border: "none",
-                                                                background: "#1677ff",
-                                                                color: "#fff",
-                                                                borderRadius: "8px",
-                                                                cursor: "pointer",
-                                                            }}
-                                                        >
-                                                            Xong
-                                                        </button>
-                                                    </div>
-
-
-                                                </div>
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -1152,6 +657,7 @@ const Normalsale = () => {
                 <div
                     style={{
                         height: "80px",
+                        flexShrink: 0,
                         background: "#fff",
                         borderRadius: "12px",
                         padding: "16px",
@@ -1202,7 +708,7 @@ const Normalsale = () => {
                                 fontSize: "25px",
                             }}
                         >
-                            {currentInvoice?.total.toLocaleString()} ₫
+                            {currentInvoice?.total.toLocaleString("vi-VN")} ₫
                         </span>
                     </div>
                 </div>
@@ -1885,6 +1391,8 @@ const Normalsale = () => {
                                 </label>
 
                                 <Input
+                                    value={categorySearch}
+                                    onChange={(e) => setCategorySearch(e.target.value)}
                                     placeholder="Tìm nhóm hàng"
                                     prefix={<SearchOutlined className="text-gray-400" />}
                                     style={{
@@ -1951,7 +1459,7 @@ const Normalsale = () => {
                             </div>
                             <div className="border-t pt-5 flex justify-between items-center">
                                 <button className=" flex items-center gap-2 text-blue-600 font-medium text-lg "
-                                    onClick={() => setCheckedKeys([])}>
+                                    onClick={() => { setCheckedKeys([]); setAppliedCategoryKeys([]); setCurrentPage(1); }}>
                                     <Trash2 size={20} />
                                     Xóa chọn tất cả
                                 </button>
@@ -1964,7 +1472,10 @@ const Normalsale = () => {
                                         Bỏ qua
                                     </button>
 
-                                    <button className="px-8 py-3 bg-blue-600 text-white rounded-xl text-lg">
+                                    <button
+                                        onClick={() => { setAppliedCategoryKeys(checkedKeys); setCurrentPage(1); setOpenFilter(false); }}
+                                        className="px-8 py-3 bg-blue-600 text-white rounded-xl text-lg"
+                                    >
                                         Xong
                                     </button>
                                 </div>
@@ -2015,20 +1526,27 @@ const Normalsale = () => {
                         overflowY: "hidden",
                     }}
                 >
+                    {loadingProducts ? (
+                        <div className="py-10 text-center text-gray-500">Đang tải sản phẩm...</div>
+                    ) : loadError ? (
+                        <div className="py-10 text-center text-red-500">{loadError}</div>
+                    ) : currentProducts.length === 0 ? (
+                        <div className="py-10 text-center text-gray-400">Không có sản phẩm nào</div>
+                    ) : (
                     <div style={{
                         display: "grid",
                         gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
                         gap: "12px",
                     }}
                     >
-                        {currentProducts.map((item, index) => (
-                            <div key={index}
+                        {currentProducts.map((item) => (
+                            <div key={item.id}
                                 onClick={() =>
                                     addProduct(currentInvoiceId!, {
-                                        id: index + 1,
+                                        id: item.id,
                                         ma: item.ma,
                                         name: item.name,
-                                        price: Number(item.price),
+                                        price: item.price,
                                         images: item.images,
                                     })
                                 }
@@ -2040,16 +1558,23 @@ const Normalsale = () => {
                                     height: "150px",
                                     display: "flex",
                                     flexDirection: "column",
+                                    cursor: "pointer",
                                 }}>
-                                <img
-                                    src={item.images}
-                                    alt={item.name}
-                                    style={{
-                                        width: "60px",
-                                        height: "60px",
-                                        objectFit: "cover",
-                                    }}>
-                                </img>
+                                {item.images ? (
+                                    <img
+                                        src={item.images}
+                                        alt={item.name}
+                                        style={{
+                                            width: "60px",
+                                            height: "60px",
+                                            objectFit: "cover",
+                                        }}
+                                    />
+                                ) : (
+                                    <div className="w-[60px] h-[60px] rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                                        <ImageIcon size={24} />
+                                    </div>
+                                )}
                                 <div
                                     style={{
                                         flex: 1,
@@ -2060,11 +1585,12 @@ const Normalsale = () => {
                                     }}
                                 >{item.name}</div>
                                 <div style={{ color: "#1976d2", fontWeight: "bold" }}>
-                                    {item.price}
+                                    {item.price.toLocaleString("vi-VN")}
                                 </div>
                             </div>
                         ))}
                     </div>
+                    )}
                 </div>
                 <div
                     style={{
@@ -2126,7 +1652,12 @@ const Normalsale = () => {
 
                     {/* Button thanh toán */}
                     <button
-                        onClick={() => setOpenPayment(true)}
+                        onClick={() => {
+                            setDiscount(0);
+                            setPaymentMethod("cash");
+                            setCustomerPaid(totalAmount);
+                            setOpenPayment(true);
+                        }}
                         style={{
                             flex: 1,
                             maxWidth: "500px",
@@ -2643,8 +2174,11 @@ const Normalsale = () => {
                                         fontSize: "18px",
                                     }}
                                 >
-                                    <span>Tổng tiền hàng</span>
-                                    <span>{currentInvoice?.total.toLocaleString()}</span>
+                                    <div style={{ display: "flex", gap: "28px" }}>
+                                        <span>Tổng tiền hàng</span>
+                                        <span>{totalQuantity}</span>
+                                    </div>
+                                    <span>{totalAmount.toLocaleString("en-US")}</span>
                                 </div>
 
                                 {/* Giảm giá */}
@@ -2660,10 +2194,17 @@ const Normalsale = () => {
                                     <span>Giảm giá</span>
 
                                     <input
-                                        type="number"
+                                        type="text"
+                                        value={discount ? discount.toLocaleString("en-US") : ""}
                                         placeholder="0"
+                                        onChange={(e) => {
+                                            const val = Number(e.target.value.replace(/\D/g, "")) || 0;
+                                            const nextDiscount = Math.min(val, totalAmount);
+                                            setDiscount(nextDiscount);
+                                            setCustomerPaid(Math.max(0, totalAmount - nextDiscount));
+                                        }}
                                         style={{
-                                            width: "100px",
+                                            width: "120px",
                                             border: "none",
                                             borderBottom: "1px solid #ccc",
                                             outline: "none",
@@ -2691,7 +2232,7 @@ const Normalsale = () => {
                                             fontSize: "25px",
                                         }}
                                     >
-                                        {currentInvoice?.total.toLocaleString()}
+                                        {payableAmount.toLocaleString("en-US")}
                                     </strong>
                                 </div>
 
@@ -2709,7 +2250,12 @@ const Normalsale = () => {
 
                                         <input
                                             type="text"
-                                            defaultValue={currentInvoice?.total}
+                                            value={customerPaid ? customerPaid.toLocaleString("en-US") : ""}
+                                            placeholder="0"
+                                            onChange={(e) => {
+                                                const val = Number(e.target.value.replace(/\D/g, "")) || 0;
+                                                setCustomerPaid(val);
+                                            }}
                                             style={{
                                                 width: "180px",
                                                 border: "none",
@@ -2734,7 +2280,15 @@ const Normalsale = () => {
                                         
                                     }}
                                 >
-                                    <RadioGroup row defaultValue="cash">
+                                    <RadioGroup
+                                        row
+                                        value={paymentMethod}
+                                        onChange={(e) => {
+                                            const next = e.target.value;
+                                            setPaymentMethod(next);
+                                            if (next !== "cash") setCustomerPaid(payableAmount);
+                                        }}
+                                    >
                                         <FormControlLabel
                                             value="cash"
                                             control={<Radio size="medium" />}
@@ -2763,39 +2317,59 @@ const Normalsale = () => {
                                 </div>
 
                                 {/* Nút tiền nhanh */}
-                                <div
-                                    style={{
-                                        background: "#f5f5f5",
-                                        borderRadius: "10px",
-                                        padding: "16px",
-                                        display: "flex",
-                                        flexWrap: "wrap",
-                                        gap: "12px",
-                                    }}
-                                >
-                                    {[
-                                        30000,
-                                        40000,
-                                        50000,
-                                        100000,
-                                        200000,
-                                        500000,
-                                    ].map((money) => (
-                                        <button
-                                            key={money}
+                                {paymentMethod === "cash" && (
+                                    <>
+                                        <div
                                             style={{
-                                                padding: "10px 24px",
-                                                border: "1px solid #d9d9d9",
-                                                borderRadius: "999px",
-                                                background: "#fff",
-                                                cursor: "pointer",
+                                                background: "#f5f5f5",
+                                                borderRadius: "10px",
+                                                padding: "16px",
+                                                display: "flex",
+                                                flexWrap: "wrap",
+                                                gap: "12px",
+                                            }}
+                                        >
+                                            {cashSuggestions.map((money) => {
+                                                const active = customerPaid === money;
+                                                return (
+                                                    <button
+                                                        key={money}
+                                                        type="button"
+                                                        onClick={() => setCustomerPaid(money)}
+                                                        style={{
+                                                            padding: "10px 24px",
+                                                            border: `1px solid ${active ? "#1677ff" : "#d9d9d9"}`,
+                                                            borderRadius: "999px",
+                                                            background: active ? "#1677ff" : "#fff",
+                                                            color: active ? "#fff" : "#111827",
+                                                            fontWeight: active ? 600 : 400,
+                                                            cursor: "pointer",
+                                                            fontSize: "18px",
+                                                        }}
+                                                    >
+                                                        {money.toLocaleString("en-US")}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {/* Tiền thừa trả khách */}
+                                        <div
+                                            style={{
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center",
+                                                marginTop: "20px",
                                                 fontSize: "18px",
                                             }}
                                         >
-                                            {money.toLocaleString()}
-                                        </button>
-                                    ))}
-                                </div>
+                                            <span>Tiền thừa trả khách</span>
+                                            <span style={{ fontSize: "20px", fontWeight: 500 }}>
+                                                {changeAmount.toLocaleString("en-US")}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             {/* Footer */}
@@ -2824,6 +2398,231 @@ const Normalsale = () => {
                         </div>
                     </div>
                 )}
+                {openDetail && selectedItem && (() => {
+                    const detailProduct = products.find((p) => p.id === selectedItem.id);
+                    const stockCount = detailProduct?.stock ?? selectedItem.stock ?? 0;
+                    const brandName = detailProduct?.brand || selectedItem.brand || "";
+                    const locationName = detailProduct?.location || selectedItem.location || "";
+
+                    return (
+                        <div
+                            onClick={() => setOpenDetail(false)}
+                            style={{
+                                position: "fixed",
+                                inset: 0,
+                                background: "rgba(0,0,0,0.3)",
+                                zIndex: 9999,
+                                display: "flex",
+                                justifyContent: "flex-end",
+                            }}
+                        >
+                            <div
+                                onClick={(e) => e.stopPropagation()}
+                                style={{
+                                    width: "960px",
+                                    maxWidth: "100vw",
+                                    height: "100vh",
+                                    background: "#fff",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    borderTopLeftRadius: "16px",
+                                    borderBottomLeftRadius: "16px",
+                                    overflow: "hidden",
+                                    boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
+                                }}
+                            >
+                                {/* Header */}
+                                <div
+                                    style={{
+                                        padding: "20px 36px",
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <h2 style={{ margin: 0, fontSize: "24px", fontWeight: 600 }}>
+                                        {selectedItem.name}
+                                    </h2>
+
+                                    <button
+                                        onClick={() => setOpenDetail(false)}
+                                        className="text-3xl text-gray-500 hover:text-red-500 hover:rotate-90 transition-all duration-300"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+
+                                {/* Tabs */}
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        gap: "36px",
+                                        padding: "0 36px",
+                                        borderBottom: "1px solid #eee",
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            padding: "12px 0",
+                                            color: "#1677ff",
+                                            borderBottom: "2px solid #1677ff",
+                                            fontWeight: 600,
+                                        }}
+                                    >
+                                        Thông tin chung
+                                    </div>
+                                    <div style={{ padding: "12px 0", color: "#999" }}>
+                                        Mô tả chi tiết
+                                    </div>
+                                </div>
+
+                                {/* Body */}
+                                <div
+                                    style={{
+                                        flex: 1,
+                                        overflowY: "auto",
+                                        display: "flex",
+                                        gap: "44px",
+                                        padding: "36px",
+                                    }}
+                                >
+                                    <div style={{ width: "280px", textAlign: "center", flexShrink: 0 }}>
+                                        {selectedItem.images ? (
+                                            <img
+                                                src={selectedItem.images}
+                                                alt={selectedItem.name}
+                                                style={{ width: "100%", maxHeight: "280px", objectFit: "contain" }}
+                                            />
+                                        ) : (
+                                            <div className="w-full h-[240px] rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">
+                                                <ImageIcon size={48} />
+                                            </div>
+                                        )}
+                                        <div style={{ marginTop: "16px", fontSize: "12px", color: "#999" }}>
+                                            {selectedItem.ma}
+                                        </div>
+                                    </div>
+
+                                    <div style={{ flex: 1 }}>
+                                        <div style={{ display: "flex", alignItems: "center", gap: "24px", marginBottom: "24px" }}>
+                                            <span style={{ fontSize: "18px", fontWeight: 600 }}>Giá bán:</span>
+                                            <span style={{ color: "#1677ff", fontSize: "24px", fontWeight: 700 }}>
+                                                {Number(selectedItem.price).toLocaleString("en-US")}
+                                            </span>
+                                        </div>
+
+                                        <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "28px" }}>
+                                            <span style={{ width: "95px", fontWeight: 600 }}>Số lượng:</span>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => { if (detailQty > 1) setDetailQty(detailQty - 1); }}
+                                                style={{
+                                                    width: "34px",
+                                                    height: "34px",
+                                                    borderRadius: "50%",
+                                                    border: "1px solid #ddd",
+                                                    background: "#f5f5f5",
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                -
+                                            </button>
+
+                                            <input
+                                                value={detailQty}
+                                                readOnly
+                                                style={{
+                                                    width: "56px",
+                                                    textAlign: "center",
+                                                    border: "none",
+                                                    borderBottom: "1px solid #ddd",
+                                                    fontSize: "18px",
+                                                    outline: "none",
+                                                }}
+                                            />
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setDetailQty(detailQty + 1)}
+                                                style={{
+                                                    width: "34px",
+                                                    height: "34px",
+                                                    borderRadius: "50%",
+                                                    border: "1px solid #ddd",
+                                                    background: "#f5f5f5",
+                                                    cursor: "pointer",
+                                                }}
+                                            >
+                                                +
+                                            </button>
+
+                                            <span><b>Tồn:</b> {stockCount}</span>
+                                            <span style={{ color: "#ddd" }}>|</span>
+                                            <span><b>Có thể bán:</b> {stockCount}</span>
+                                        </div>
+
+                                        <div style={{ padding: "16px 0", borderBottom: "1px dashed #ddd", display: "flex" }}>
+                                            <div style={{ width: "120px", fontWeight: 600 }}>Thương hiệu:</div>
+                                            <div>{brandName}</div>
+                                        </div>
+
+                                        <div style={{ padding: "16px 0", borderBottom: "1px dashed #ddd", display: "flex" }}>
+                                            <div style={{ width: "120px", fontWeight: 600 }}>Vị trí:</div>
+                                            <div>{locationName}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Footer */}
+                                <div
+                                    style={{
+                                        borderTop: "1px solid #eee",
+                                        padding: "16px 36px",
+                                        display: "flex",
+                                        justifyContent: "flex-end",
+                                        gap: "12px",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpenDetail(false)}
+                                        style={{
+                                            padding: "10px 28px",
+                                            border: "1px solid #d9d9d9",
+                                            background: "#fff",
+                                            color: "#333",
+                                            borderRadius: "8px",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        Bỏ qua
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (currentInvoice) {
+                                                updateQuantity(currentInvoice.id, selectedItem.id, detailQty);
+                                            }
+                                            setOpenDetail(false);
+                                        }}
+                                        style={{
+                                            padding: "10px 36px",
+                                            border: "none",
+                                            background: "#1677ff",
+                                            color: "#fff",
+                                            borderRadius: "8px",
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        Xong
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
             </div>
         </div>
     );

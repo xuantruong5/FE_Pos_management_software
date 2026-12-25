@@ -1,7 +1,15 @@
 
-import { getToken } from "@/lib/auth";
+import { getToken, removeToken } from "@/lib/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+function redirectToLogin(message = "Bạn cần đăng nhập để thực hiện chức năng này."): never {
+  removeToken();
+  if (typeof window !== "undefined") {
+    window.location.replace("/auth/login");
+  }
+  throw new Error(message);
+}
 
 export async function apiFetch<T>(
   endpoint: string,
@@ -11,37 +19,40 @@ export async function apiFetch<T>(
     throw new Error("Chưa cấu hình NEXT_PUBLIC_API_URL");
   }
 
+  const cleanEndpoint = endpoint.replace(/^\//, "");
+  const isAuthEndpoint = cleanEndpoint === "login" || cleanEndpoint === "register";
   const token = getToken();
 
-  const response = await fetch(
-    `${API_URL.replace(/\/$/, "")}/${endpoint.replace(/^\//, "")}`,
-    {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        ...(token
-          ? {
-              Authorization: `Bearer ${token}`,
-            }
-          : {}),
-        ...options.headers,
-      },
-    }
-  );
+  if (!isAuthEndpoint && typeof window !== "undefined" && !token) {
+    redirectToLogin();
+  }
+
+  const response = await fetch(`${API_URL.replace(/\/$/, "")}/${cleanEndpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
 
   const contentType = response.headers.get("content-type");
-
   const data = contentType?.includes("application/json")
     ? await response.json()
     : await response.text();
 
+  const message =
+    typeof data === "object" && data !== null
+      ? String(data.message || "Có lỗi xảy ra")
+      : String(data || "Có lỗi xảy ra");
+
+  if (!isAuthEndpoint && (response.status === 401 || /unauthenticated|đăng nhập/i.test(message))) {
+    redirectToLogin(message);
+  }
+
   if (!response.ok) {
-    throw new Error(
-      typeof data === "object" && data !== null
-        ? data.message || "Có lỗi xảy ra"
-        : data || "Có lỗi xảy ra"
-    );
+    throw new Error(message);
   }
 
   return data as T;
