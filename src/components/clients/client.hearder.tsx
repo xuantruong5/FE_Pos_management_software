@@ -8,6 +8,7 @@ import ReplyIcon from '@mui/icons-material/Reply';
 import LoopIcon from '@mui/icons-material/Loop';
 import MenuIcon from '@mui/icons-material/Menu';
 import { InsertChart } from "@mui/icons-material";
+import type { OrderType } from "@/store/pos.store";
 
 const ClientHeader = () => {
     const {
@@ -77,7 +78,7 @@ const ClientHeader = () => {
     const currentIndex = invoices.findIndex(
         (inv) => inv.id === currentInvoiceId
     )
-    const getIndex = (type, id) => {
+    const getIndex = (type: OrderType, id: number) => {
         return (
             invoices
                 .filter(i => i.orderType === type)
