@@ -4,6 +4,16 @@ import React, { useState } from "react";
 
 import * as XLSX from "xlsx";
 
+type Supplier = {
+    id: number;
+    code: string;
+    name: string;
+    phone: string;
+    email: string;
+    debt: number;
+    totalBuy: number;
+};
+
 const SupplierPage = () => {
     const [showFilter, setShowFilter] = useState(false);
     const columns = [
@@ -555,7 +565,7 @@ const SupplierPage = () => {
 
     // điều chỉnh 
     const [showAdjustModal, setShowAdjustModal] = useState(false);
-    const [selectedSupplier, setSelectedSupplier] = useState(null);
+    const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
     const [adjustForm, setAdjustForm] = useState({
         date: "",
         value: "",
@@ -581,7 +591,7 @@ const SupplierPage = () => {
 
     // model thanh toán 
     const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [selectedDebt, setSelectedDebt] = useState(null);
+    const [selectedDebt, setSelectedDebt] = useState<Supplier | null>(null);
     const [paymentForm, setPaymentForm] = useState({
         time: new Date().toISOString().slice(0, 16),
         payer: "tramy",
@@ -620,7 +630,7 @@ const SupplierPage = () => {
 
     // ================= MODAL CHIẾT KHẤU THANH TOÁN =================
     const [showDiscountModal, setShowDiscountModal] = useState(false);
-    const [selectedDiscount, setSelectedDiscount] = useState(null);
+    const [selectedDiscount, setSelectedDiscount] = useState<Supplier | null>(null);
     const [discountForm, setDiscountForm] = useState({
         time: new Date().toISOString().slice(0, 16),
         performer: "tramy",
@@ -2466,7 +2476,8 @@ const SupplierPage = () => {
                                                                                                                 </div>
                                                                                                                 {/* Các field con */}
                                                                                                                 <div className="ml-7 mt-3">
-                                                                                                                    {[
+                                                                                                                    {((
+                                                                                                                         [
                                                                                                                         ["unit", "ĐVT"],
                                                                                                                         ["quantity", "Số lượng"],
                                                                                                                         ["price", "Đơn giá"],
@@ -2474,7 +2485,8 @@ const SupplierPage = () => {
                                                                                                                         ["vat", "VAT"],
                                                                                                                         ["importPrice", "Giá nhập/trả"],
                                                                                                                         ["total", "Thành tiền"],
-                                                                                                                    ].map(([key, label]) => (
+                                                                                                                         ] as [keyof typeof exportOptions, string][]
+                                                                                                                    ).map(([key, label]) => (
                                                                                                                         <label key={key} className="flex items-center gap-2 h-[38px] cursor-pointer" >
                                                                                                                             <input type="checkbox" checked={exportOptions[key]}
                                                                                                                                 onChange={(e) =>
@@ -2488,7 +2500,7 @@ const SupplierPage = () => {
                                                                                                                                 {label}
                                                                                                                             </span>
                                                                                                                         </label>
-                                                                                                                    ))}
+                                                                                                                     )))}
                                                                                                                 </div>
                                                                                                             </div>
                                                                                                             {/* Ghi chú */}
