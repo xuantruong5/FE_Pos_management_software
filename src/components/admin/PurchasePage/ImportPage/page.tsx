@@ -7,6 +7,7 @@ import dayjs from "dayjs";
 import "antd/dist/reset.css";
 dayjs.extend(customParseFormat);
 
+type TimeType = "day" | "week" | "month" | "quarter" | "year";
 
 const ImportPage = () => {
     const [showFilter, setShowFilter] = useState(false);
@@ -14,7 +15,10 @@ const ImportPage = () => {
 
     // thời gian 
     const [showTimePicker, setShowTimePicker] = useState(false);
-    const [selectedTime, setSelectedTime] = useState({ type: "month", value: "this_month", });
+    const [selectedTime, setSelectedTime] = useState<{ type: TimeType; value: string }>({
+        type: "month",
+        value: "this_month",
+    });
     const timeOptions = {
         day: [
             { label: "Hôm nay", value: "today" },
