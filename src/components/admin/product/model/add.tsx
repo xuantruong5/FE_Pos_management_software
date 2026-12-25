@@ -249,7 +249,6 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
     const [showAttributeModal, setShowAttributeModal] = useState(false);
     const [attributeName, setAttributeName] = useState("");
     const [attributes, setAttributes] = useState<string[]>([]);
-    const [showAttributeDropdown, setShowAttributeDropdown] = useState(false);
     const [selectedAttribute, setSelectedAttribute] = useState("");
     const [attributeValue, setAttributeValue] = useState("");
     const [attributeRows, setAttributeRows] = useState([{ id: 1, selected: "", value: "" }]);
@@ -1150,7 +1149,7 @@ const addProduct = ({ onClose }: { onClose: () => void }) => {
                                                                                             onClick={() => {
                                                                                                 setEditingAttribute(item);
                                                                                                 setEditAttributeName(item);
-                                                                                                setShowAttributeDropdown(null);
+                                                                                                setOpenAttributeDropdown(null);
                                                                                                 setShowEditAttributeModal(true);
                                                                                             }}
                                                                                             className="hidden group-hover:flex items-center justify-center text-blue-600 hover:text-blue-800"
