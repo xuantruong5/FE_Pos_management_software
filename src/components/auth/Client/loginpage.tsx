@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Gift, ShoppingBasket } from "lucide-react";
+import { useGoogleLogin } from "@react-oauth/google";
+import { apiFetch } from "@/lib/api";
 
 export default function LoginPage() {
     const [mode, setMode] = useState<"login" | "register">("login");
@@ -9,14 +11,14 @@ export default function LoginPage() {
     const [showConfirm, setShowConfirm] = useState(false);
     const [message, setMessage] = useState("");
 
-    const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    const [loading, setLoading] = useState(false);
+
+    const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-
         if (mode === "register") {
             const password = String(data.get("password") ?? "");
             const confirmPassword = String(data.get("confirmPassword") ?? "");
-
             if (password.length < 6) {
                 setMessage("Mật khẩu phải có ít nhất 6 ký tự.");
                 return;
@@ -25,12 +27,46 @@ export default function LoginPage() {
                 setMessage("Mật khẩu xác nhận không khớp.");
                 return;
             }
-            setMessage("Đã nhận thông tin đăng ký. Chờ kết nối API.");
+            setMessage("Chức năng đăng ký chưa kết nối API.");
             return;
         }
+        const email = String(data.get("identifier") ?? "").trim();
+        const password = String(data.get("password") ?? "");
+        if (!email || !password) {
+            setMessage("Vui lòng nhập email và mật khẩu.");
+            return;
+        }
+        try {
+            setLoading(true);
+            setMessage("");
+            const result = await apiFetch<{
+                status: boolean;
+                message: string;
+                token: string;
+                user: any;
+            }>("client/login", {
+                method: "POST",
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                }),
+            });
+            if (result.status) {
+                localStorage.setItem("token", result.token);
+                localStorage.setItem("user", JSON.stringify(result.user));
 
-        if (data.get("identifier") && data.get("password")) {
-            setMessage("Đã nhận thông tin đăng nhập. Chờ kết nối API.");
+                window.location.href = "/";
+            } else {
+                setMessage(result.message);
+            }
+        } catch (error) {
+            setMessage(
+                error instanceof Error
+                    ? error.message
+                    : "Đăng nhập thất bại."
+            );
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -38,6 +74,50 @@ export default function LoginPage() {
         setMode(nextMode);
         setMessage("");
     };
+    const googleLogin = useGoogleLogin({
+        onSuccess: async (tokenResponse) => {
+            try {
+                const googleResponse = await fetch(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${tokenResponse.access_token}`,
+                        },
+                    }
+                );
+
+                const googleUser = await googleResponse.json();
+
+                const result = await apiFetch<{
+                    status: boolean;
+                    message: string;
+                    token: string;
+                    user: any;
+                }>("login/google", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name: googleUser.name,
+                        email: googleUser.email,
+                        photo: googleUser.picture,
+                    }),
+                });
+
+                if (result.status) {
+                    localStorage.setItem("token", result.token);
+                    window.location.href = "/";
+                }
+            } catch (error) {
+                setMessage(
+                    error instanceof Error
+                        ? error.message
+                        : "Đăng nhập Google thất bại."
+                );
+            }
+        },
+        onError: () => {
+            setMessage("Đăng nhập Google thất bại.");
+        },
+    });
 
     return (
         <main className="min-h-screen bg-white text-zinc-900">
@@ -95,11 +175,10 @@ export default function LoginPage() {
                                     key={item}
                                     type="button"
                                     onClick={() => changeMode(item)}
-                                    className={`rounded-full py-2.5 text-sm font-medium transition ${
-                                        mode === item
+                                    className={`rounded-full py-2.5 text-sm font-medium transition ${mode === item
                                             ? "bg-white text-zinc-900 shadow-sm"
                                             : "text-zinc-500 hover:text-zinc-900"
-                                    }`}
+                                        }`}
                                 >
                                     {item === "login" ? "Đăng nhập" : "Đăng ký"}
                                 </button>
@@ -182,11 +261,9 @@ export default function LoginPage() {
                             <span className="h-px flex-1 bg-zinc-200" />
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setMessage(`${mode === "login" ? "Đăng nhập" : "Đăng ký"} Google sẽ được tích hợp sau.`)}
-                            className="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white py-3 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50"
-                        >
+                        <button type="button"
+                            onClick={() => googleLogin()}
+                            className="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white py-3 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50"  >
                             <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                                 <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.06H12v3.89h5.38a4.6 4.6 0 0 1-2 3.02v2.53h3.24c1.9-1.75 2.98-4.33 2.98-7.38Z" />
                                 <path fill="#34A853" d="M12 22c2.71 0 4.98-.9 6.63-2.39l-3.24-2.53c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.61A10 10 0 0 0 12 22Z" />
