@@ -15,31 +15,75 @@ export default function LoginPage() {
 
     const submit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
         const data = new FormData(event.currentTarget);
+
         if (mode === "register") {
             const password = String(data.get("password") ?? "");
             const confirmPassword = String(data.get("confirmPassword") ?? "");
+
             if (password.length < 6) {
                 setMessage("Mật khẩu phải có ít nhất 6 ký tự.");
                 return;
             }
+
             if (password !== confirmPassword) {
                 setMessage("Mật khẩu xác nhận không khớp.");
                 return;
             }
+
             setMessage("Chức năng đăng ký chưa kết nối API.");
             return;
         }
+
         const email = String(data.get("identifier") ?? "").trim();
         const password = String(data.get("password") ?? "");
+
         if (!email || !password) {
             setMessage("Vui lòng nhập email và mật khẩu.");
             return;
         }
+
         try {
             setLoading(true);
             setMessage("");
-            const result = await apiFetch<{
+
+            // BƯỚC 1: Thử đăng nhập Admin / Nhân viên
+            try {
+                const systemResult = await apiFetch<{
+                    status: boolean;
+                    message: string;
+                    token: string;
+                    user: any;
+                }>("login", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        email,
+                        password,
+                    }),
+                });
+
+                if (systemResult.status) {
+                    localStorage.setItem("system_token", systemResult.token);
+                    localStorage.setItem(
+                        "system_user",
+                        JSON.stringify(systemResult.user)
+                    );
+
+                    // Tạm thời chuyển vào trang quản lý.
+                    // Phần phân biệt Admin/Nhân viên sẽ dựa trên role.
+                    window.location.href = "/";
+                    return;
+                }
+            } catch (error: any) {
+                // Chỉ thử Client khi SystemUser trả về 401.
+                if (error?.status !== 401) {
+                    throw error;
+                }
+            }
+
+            // BƯỚC 2: Thử đăng nhập khách hàng
+            const clientResult = await apiFetch<{
                 status: boolean;
                 message: string;
                 token: string;
@@ -47,23 +91,28 @@ export default function LoginPage() {
             }>("client/login", {
                 method: "POST",
                 body: JSON.stringify({
-                    email: email,
-                    password: password,
+                    email,
+                    password,
                 }),
             });
-            if (result.status) {
-                localStorage.setItem("token", result.token);
-                localStorage.setItem("user", JSON.stringify(result.user));
+
+            if (clientResult.status) {
+                localStorage.setItem("token", clientResult.token);
+                localStorage.setItem(
+                    "user",
+                    JSON.stringify(clientResult.user)
+                );
 
                 window.location.href = "/";
             } else {
-                setMessage(result.message);
+                setMessage(clientResult.message);
             }
+
         } catch (error) {
             setMessage(
                 error instanceof Error
                     ? error.message
-                    : "Đăng nhập thất bại."
+                    : "Tài khoản hoặc mật khẩu không chính xác."
             );
         } finally {
             setLoading(false);
@@ -176,8 +225,8 @@ export default function LoginPage() {
                                     type="button"
                                     onClick={() => changeMode(item)}
                                     className={`rounded-full py-2.5 text-sm font-medium transition ${mode === item
-                                            ? "bg-white text-zinc-900 shadow-sm"
-                                            : "text-zinc-500 hover:text-zinc-900"
+                                        ? "bg-white text-zinc-900 shadow-sm"
+                                        : "text-zinc-500 hover:text-zinc-900"
                                         }`}
                                 >
                                     {item === "login" ? "Đăng nhập" : "Đăng ký"}
@@ -250,9 +299,17 @@ export default function LoginPage() {
                                 </label>
                             )}
 
-                            <button type="submit" className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-[#c85a32]">
-                                {mode === "login" ? "Đăng nhập" : "Đăng ký tài khoản"}
-                            </button>
+                            <button
+    type="submit"
+    disabled={loading}
+    className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-[#c85a32] disabled:cursor-not-allowed disabled:opacity-60"
+>
+    {loading
+        ? "Đang đăng nhập..."
+        : mode === "login"
+            ? "Đăng nhập"
+            : "Đăng ký tài khoản"}
+</button>
                         </form>
 
                         <div className="my-6 flex items-center gap-3">

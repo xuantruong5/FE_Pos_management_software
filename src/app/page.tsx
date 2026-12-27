@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCircle2, Search, ShoppingBasket, ShoppingBag, X, Minus, Plus,} from "lucide-react";
+import { useRouter } from "next/navigation";
 
 type Product = {
   id: string;
@@ -155,6 +156,7 @@ const products: Product[] = [
 const formatVND = (amount: number) =>new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND",}).format(amount);
 const CART_STORAGE_KEY = "tap-hoa-co-ba-cart";
 export default function Home() {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [search, setSearch] = useState("");
 
@@ -473,24 +475,33 @@ export default function Home() {
                 />
               </label>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setCartOpen(true);
-                  setCartStep("cart");
-                }}
-                className="relative flex shrink-0 items-center gap-2 rounded-full bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[#c85a32] sm:px-4"
-              >
+              <button type="button" onClick={() => { setCartOpen(true); setCartStep("cart");}} className="relative flex shrink-0 items-center gap-2 rounded-full bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[#c85a32] sm:px-4" >
                 <ShoppingBag className="h-4 w-4" />
-
                 <span className="hidden sm:inline">
                   Giỏ hàng
                 </span>
-
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-zinc-900">
                   {itemCount}
                 </span>
               </button>
+              {/* <button
+                type="button"
+                onClick={() => {
+                    router.push("/chat?userId=2");
+                }}
+                className="rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white"
+            >
+                Nhắn tin
+            </button> */}
+          <button
+              type="button"
+              onClick={() => router.push("/chat/client")}
+              className="rounded-full bg-blue-500 px-4 py-2.5 text-sm font-medium text-white"
+          >
+              Nhắn tin tư vấn
+          </button>
+
+
             </div>
           </div>
 

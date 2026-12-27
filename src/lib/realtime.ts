@@ -1,6 +1,7 @@
 
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
+import { getToken } from "@/lib/auth";
 
 declare global {
     interface Window {
@@ -10,7 +11,7 @@ declare global {
 
 let echoInstance: Echo<"reverb"> | null = null;
 
-export function makeEcho() {
+export function makeEcho(isSystem = false) {
     if (typeof window === "undefined") {
         return null;
     }
@@ -19,7 +20,14 @@ export function makeEcho() {
         return echoInstance;
     }
 
-    const token = localStorage.getItem("token");
+    // Nhân viên lấy system_token, Client lấy token
+    const token = isSystem
+        ? localStorage.getItem("system_token")
+        : getToken();
+
+    if (!token) {
+        throw new Error("Không tìm thấy token đăng nhập");
+    }
 
     window.Pusher = Pusher;
 
@@ -32,7 +40,7 @@ export function makeEcho() {
         forceTLS: false,
         enabledTransports: ["ws", "wss"],
 
-        authEndpoint: `${process.env.NEXT_PUBLIC_API_URL}/api/broadcasting/auth`,
+        authEndpoint: `${process.env.NEXT_PUBLIC_API_URL}/broadcasting/auth`,
 
         auth: {
             headers: {
