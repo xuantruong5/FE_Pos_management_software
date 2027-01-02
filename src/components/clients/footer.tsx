@@ -37,28 +37,28 @@ export default function Footer() {
 
           <ul className="space-y-3 text-sm text-zinc-600">
             <li>
-              <a href="#home" className="transition hover:text-[#c85a32]">
-                Trang chủ
+              <a href="/policies/operating" className="transition hover:text-[#c85a32]">
+                Chính sách hoạt động 
               </a>
             </li>
             <li>
-              <a href="#section-bird-nest" className="transition hover:text-[#c85a32]">
-                Set quà yến
+              <a href="/policies/privacy" className="transition hover:text-[#c85a32]">
+                Chính sách bảo mật 
               </a>
             </li>
             <li>
-              <a href="#section-gifts" className="transition hover:text-[#c85a32]">
-                Giỏ bánh kẹo & Quà biếu
+              <a href="/policies/payment" className="transition hover:text-[#c85a32]">
+                Điều khoản thanh toán
               </a>
             </li>
             <li>
-              <a href="#section-groceries" className="transition hover:text-[#c85a32]">
-                Sản phẩm tạp hóa
+              <a href="/policies/shipping" className="transition hover:text-[#c85a32]">
+                Chính sách vận chuyển 
               </a>
             </li>
             <li>
-              <a href="#section-offers" className="transition hover:text-[#c85a32]">
-                Chương trình khuyến mãi
+              <a href="/policies/returns" className="transition hover:text-[#c85a32]">
+                Chính sách đổi trả 
               </a>
             </li>
           </ul>
