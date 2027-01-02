@@ -124,6 +124,52 @@ export default function Header({ search, setSearch, itemCount, setCartOpen, setC
           </div>
         </div>
 
+
+        {/* MOBILE MENU */}
+        <nav className="flex items-center gap-5 overflow-x-auto border-t border-zinc-100 py-3 text-xs font-semibold text-zinc-600 lg:hidden">
+          <a
+            href="/"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Trang chủ
+          </a>
+
+          <a
+            href="/products/tinhche"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Yến Tinh Chế
+          </a>
+
+          <a
+            href="/products/yentho"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Yến Thô
+          </a>
+
+          <a
+            href="/products/chanyen"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Chân Tổ Yến
+          </a>
+
+          <a
+            href="/products/yentuoi"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Yến Tươi
+          </a>
+
+          <a
+            href="#section-offers"
+            className="shrink-0 transition hover:text-[#c85a32]"
+          >
+            Giới thiệu
+          </a>
+        </nav>
+
         {/* MOBILE SEARCH */}
         <label className="relative block pb-3 sm:hidden">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
