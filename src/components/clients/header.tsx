@@ -126,49 +126,74 @@ export default function Header({ search, setSearch, itemCount, setCartOpen, setC
 
 
         {/* MOBILE MENU */}
-        <nav className="flex items-center gap-5 overflow-x-auto border-t border-zinc-100 py-3 text-xs font-semibold text-zinc-600 lg:hidden">
-          <a
-            href="/"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Trang chủ
-          </a>
+<nav className="flex items-center justify-center gap-6 border-t border-zinc-100 py-3 text-xs font-semibold text-zinc-600 lg:hidden">
 
-          <a
-            href="/products/tinhche"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Yến Tinh Chế
-          </a>
+  <a href="/" className="shrink-0 transition hover:text-[#c85a32]">
+    Trang chủ
+  </a>
 
-          <a
-            href="/products/yentho"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Yến Thô
-          </a>
+  {/* SẢN PHẨM DROPDOWN */}
+  <div className="relative">
+    <button
+      type="button"
+      onClick={() => setProductMenuOpen(!productMenuOpen)}
+      className={`flex shrink-0 items-center gap-1 transition ${
+        productMenuOpen ? "text-[#c85a32]" : "text-zinc-600"
+      }`}
+    >
+      Sản phẩm
+      <ChevronDown
+        className={`h-3.5 w-3.5 transition-transform ${
+          productMenuOpen ? "rotate-180" : ""
+        }`}
+      />
+    </button>
 
-          <a
-            href="/products/chanyen"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Chân Tổ Yến
-          </a>
+    {/* DANH MỤC CON */}
+    {productMenuOpen && (
+      <div className="absolute left-1/2 top-full z-50 mt-2 w-44 -translate-x-1/2 border border-zinc-200 bg-white shadow-lg">
+        <a
+          href="/products/tinhche"
+          onClick={() => setProductMenuOpen(false)}
+          className="block border-b border-zinc-100 px-4 py-3 text-sm font-normal text-zinc-600 hover:bg-orange-50 hover:text-[#c85a32]"
+        >
+          Yến Tinh Chế
+        </a>
 
-          <a
-            href="/products/yentuoi"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Yến Tươi
-          </a>
+        <a
+          href="/products/yentho"
+          onClick={() => setProductMenuOpen(false)}
+          className="block border-b border-zinc-100 px-4 py-3 text-sm font-normal text-zinc-600 hover:bg-orange-50 hover:text-[#c85a32]"
+        >
+          Yến Thô
+        </a>
 
-          <a
-            href="#section-offers"
-            className="shrink-0 transition hover:text-[#c85a32]"
-          >
-            Giới thiệu
-          </a>
-        </nav>
+        <a
+          href="/products/chanyen"
+          onClick={() => setProductMenuOpen(false)}
+          className="block border-b border-zinc-100 px-4 py-3 text-sm font-normal text-zinc-600 hover:bg-orange-50 hover:text-[#c85a32]"
+        >
+          Chân Tổ Yến
+        </a>
+
+        <a
+          href="/products/yentuoi"
+          onClick={() => setProductMenuOpen(false)}
+          className="block px-4 py-3 text-sm font-normal text-zinc-600 hover:bg-orange-50 hover:text-[#c85a32]"
+        >
+          Yến Tươi
+        </a>
+      </div>
+    )}
+  </div>
+
+  <a
+    href="#section-offers"
+    className="shrink-0 transition hover:text-[#c85a32]"
+  >
+    Giới Thiệu
+  </a>
+</nav>
 
         {/* MOBILE SEARCH */}
         <label className="relative block pb-3 sm:hidden">
