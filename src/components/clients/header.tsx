@@ -56,19 +56,19 @@ export default function Header({ search, setSearch, itemCount, setCartOpen, setC
 
               {/* DANH MỤC CON */}
               <div className={`absolute left-0 top-full z-50 min-w-[170px] border border-zinc-200 bg-white shadow-lg ${productMenuOpen ? "block" : "hidden"} md:group-hover:block`}>
-                <a href="#section-gifts" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]">
+                <a href="/products/tinhche" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]">
                   Yến Tinh Chế
                 </a>
 
-                <a href="#section-groceries" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]">
+                <a href="/products/yentho" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]">
                   Yến Thô
                 </a>
 
-                <a href="#section-chan-to-yen" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]" >
+                <a href="/products/chanyen" onClick={() => setProductMenuOpen(false)} className="block border-b border-zinc-100 px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]" >
                   Chân Tổ Yến
                 </a>
 
-                <a href="#section-yen-tuoi" onClick={() => setProductMenuOpen(false)} className="block px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]" >
+                <a href="/products/yentuoi" onClick={() => setProductMenuOpen(false)} className="block px-4 py-2 text-sm text-zinc-600 transition hover:bg-orange-50 hover:text-[#c85a32]" >
                   Yến Tươi
                 </a>
               </div>
