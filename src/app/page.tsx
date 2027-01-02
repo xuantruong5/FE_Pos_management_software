@@ -448,7 +448,7 @@ export default function Home() {
 
               <span className="min-w-0">
                 <strong className="block whitespace-nowrap text-sm leading-none sm:text-lg">
-                  Bách Hóa Xuân Mai 
+                  Bách Hóa Xuân Mai
                 </strong>
 
                 <small className="mt-1 hidden text-[11px] text-zinc-500 sm:block">
@@ -497,7 +497,7 @@ export default function Home() {
               </button>
 
               {accountType === "client" && (
-                <button type="button" onClick={() => router.push("/chat/client")}  className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" >
+                <button type="button" onClick={() => router.push("/chat/client")} className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" >
                   <MessageCircle className="h-4 w-4" />
                   Nhắn tin tư vấn
                 </button>
@@ -517,7 +517,7 @@ export default function Home() {
                 </button>
               )}
 
-   
+
             </div>
           </div>
           {/* MOBILE SEARCH */}
@@ -541,14 +541,15 @@ export default function Home() {
               </p>
 
               <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                Giỏ bánh kẹo tươm tất,
+                 Yến sào cao cấp,
                 <br />
-                Tạp hóa chuẩn nhà làm.
+                Trao quà Tết đoàn viên.
               </h1>
 
               <p className="max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
-                Đầy đủ gạo ngon, gia vị, dầu ăn, mì gói, sữa và nước giải khát hàng ngày.
-                Nhận gói giỏ bánh Tết, giỏ quà thăm bệnh & giỏ bánh kẹo theo yêu cầu.
+                Hộp quà yến sào sang trọng, kết hợp cùng táo đỏ và các sản phẩm
+                bổ dưỡng. Món quà ý nghĩa dành tặng gia đình, người thân và
+                đối tác trong dịp Tết sum vầy.
               </p>
 
               <div className="flex flex-wrap gap-2.5 pt-1 sm:gap-3 sm:pt-2">
@@ -556,24 +557,24 @@ export default function Home() {
                   href="#section-gifts"
                   className="rounded-full bg-[#c85a32] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#a84724] sm:px-7 sm:py-3.5 sm:text-sm"
                 >
-                  Xem Giỏ bánh quà
+                  Khám phá giỏ quà Tết
                 </a>
 
                 <a
                   href="#section-groceries"
                   className="rounded-full border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-zinc-900 transition hover:border-[#c85a32] sm:px-7 sm:py-3.5 sm:text-sm"
                 >
-                  Mua Tạp hóa
+                  Mua sắm ngay
                 </a>
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="aspect-[16/10] overflow-hidden rounded-xl bg-white shadow-sm sm:aspect-[16/11] sm:rounded-2xl">
+              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-white shadow-sm sm:aspect-[5/4] sm:rounded-2xl">
                 <img
-                  src="https://images.unsplash.com/photo-1607344645866-009c320b63e0?auto=format&fit=crop&w=1200&q=85"
+                  src="/images/banner/yen2.jpg"
                   alt="Giỏ bánh kẹo và tạp hóa"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover object-[center_100%] scale-110"
                 />
               </div>
             </div>
