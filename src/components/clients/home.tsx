@@ -68,7 +68,7 @@ const products: Product[] = [
     category: "Giỏ bánh kẹo & Quà biếu",
     section: "gift",
     price: 750000,
-    image: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=85",
+    image: "https://yensaothoan.com/media/mageplaza/blog/post/h/i/hinh-anh-to-yen-sao-diem-noi-bat.jpg",
     desc: "Giỏ bánh kẹo gói màng co và nơ lụa đỏ.",
     contents: ["Bánh quy bơ Danisa", "Socola", "Trà Oolong", "Mứt gừng"],
   },
@@ -78,7 +78,7 @@ const products: Product[] = [
     category: "Giỏ bánh kẹo & Quà biếu",
     section: "gift",
     price: 580000,
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=85",
+    image: "https://yensaothoan.com/media/mageplaza/blog/hinh-anh-to-yen-tinh-che.jpg",
     desc: "Giỏ quà sức khỏe dành tặng người thân.",
   },
   {
@@ -87,7 +87,7 @@ const products: Product[] = [
     category: "Giỏ bánh kẹo & Quà biếu",
     section: "gift",
     price: 980000,
-    image: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=800&q=85",
+    image: "https://hovo.vn/wp-content/uploads/2021/03/chu%CC%A3p-sa%CC%89n-pha%CC%82%CC%89m-ye%CC%82%CC%81n-xa%CC%80o-7.jpg",
     desc: "Bánh kẹo nổi tiếng từ châu Âu và Nhật Bản.",
   },
   {
@@ -96,7 +96,7 @@ const products: Product[] = [
     category: "Giỏ bánh kẹo & Quà biếu",
     section: "gift",
     price: 690000,
-    image: "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=800&q=85",
+    image: "https://htmediagroup.vn/wp-content/uploads/2023/03/Anh-SP-yen-chung-1-min.jpg",
     desc: "Hộp quà gồm hạt dinh dưỡng và mứt trái cây.",
   },
   {
@@ -105,7 +105,7 @@ const products: Product[] = [
     category: "Gạo & Thực phẩm khô",
     section: "grocery",
     price: 185000,
-    image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=85",
+    image: "https://htmediagroup.vn/wp-content/uploads/2023/03/Anh-SP-yen-chung-4-min.jpg",
     desc: "Gạo thơm đặc sản hạt dài.",
   },
   {
@@ -114,7 +114,7 @@ const products: Product[] = [
     category: "Gia vị & Nấu ăn",
     section: "grocery",
     price: 58000,
-    image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=85",
+    image: "https://yensaovanxuan.vn/wp-content/uploads/2025/07/to-yen-tinh-che-loai-1-05.jpg",
     desc: "Dầu ăn thanh nhẹ, phù hợp chiên xào.",
   },
   {
@@ -123,7 +123,7 @@ const products: Product[] = [
     category: "Gạo & Thực phẩm khô",
     section: "grocery",
     price: 122000,
-    image: "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=800&q=85",
+    image: "https://yensaodaiviet.vn/wp-content/uploads/2023/06/tinh-che-to-Small.png",
     desc: "Mì tôm chua cay.",
   },
   {
@@ -132,7 +132,7 @@ const products: Product[] = [
     category: "Gia vị & Nấu ăn",
     section: "grocery",
     price: 65000,
-    image: "https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?auto=format&fit=crop&w=800&q=85",
+    image: "https://yendaonhatrang.com.vn/uploads/sanpham/yen-vang-tinh-che-1728462695-whsbl.webp",
     desc: "Nước mắm truyền thống.",
   },
   {
@@ -141,7 +141,7 @@ const products: Product[] = [
     category: "Đồ uống & Sữa",
     section: "grocery",
     price: 34000,
-    image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=800&q=85",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_3bIyl5tbtIo7KHS0fdUIT4M8DtPVmYuDHxbgrINDhHy8wsvnG-JHu2Oc&s=10",
     desc: "Sữa tươi giàu canxi.",
   },
   {
@@ -150,7 +150,7 @@ const products: Product[] = [
     category: "Đồ uống & Sữa",
     section: "grocery",
     price: 54000,
-    image: "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=85",
+    image: "https://sieuthilamdep.com/images/detailed/17/to-yen-yen-sao-cao-cap-tinh-che-loai-2-100gr-17032023.jpg",
     desc: "Nước giải khát có gas.",
   },
   {
@@ -159,7 +159,7 @@ const products: Product[] = [
     category: "Bánh kẹo - Snack",
     section: "grocery",
     price: 138000,
-    image: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=800&q=85",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRnvPU3Jyz2Uzp33ucuQjRsPuuqTY9-yS1F1u0HWb4S-LeAHqbR_QHPuLY&s=10",
     desc: "Bánh quy bơ thơm ngậy.",
   },
   {
@@ -168,7 +168,7 @@ const products: Product[] = [
     category: "Bánh kẹo - Snack",
     section: "grocery",
     price: 189000,
-    image: "https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=800&q=85",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuUNodfxEdLqxOtQtRuB0qTgIwc72CeOyteaMw65lbkVvrhh4Vx-p3qC8&s=10",
     desc: "Socola sữa nhân hạt phỉ.",
   },
 ];
