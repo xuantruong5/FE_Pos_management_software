@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, BarChart3, ShoppingCart, ChevronDown, } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { setToken } from "@/lib/auth";
+import { setSystemToken } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
 const LoginPage = () => {
     const router = useRouter();
@@ -28,7 +28,12 @@ const LoginPage = () => {
                 return;
             }
             console.log("TOKEN:", data.token);
-            setToken(data.token);
+            setSystemToken(data.token);
+
+            localStorage.setItem(
+                "system_user",
+                JSON.stringify(data.user)
+            );
             console.log("ĐANG CHUYỂN TRANG...");
             if (type === "manage") {
                 router.push("/dashboard");

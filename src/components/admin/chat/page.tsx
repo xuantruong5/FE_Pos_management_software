@@ -141,11 +141,7 @@ export default function ChatPage() {
     // Khởi tạo trang và cập nhật danh sách định kỳ
     useEffect(() => {
         loadRooms();
-
-        const interval = setInterval(() => {
-            loadRooms();
-        }, 15000);
-
+        const interval = setInterval(() => { loadRooms(); }, 15000);
         return () => clearInterval(interval);
     }, [loadRooms]);
 

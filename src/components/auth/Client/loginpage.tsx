@@ -98,11 +98,7 @@ export default function LoginPage() {
 
             if (clientResult.status) {
                 localStorage.setItem("token", clientResult.token);
-                localStorage.setItem(
-                    "user",
-                    JSON.stringify(clientResult.user)
-                );
-
+                localStorage.setItem( "user", JSON.stringify(clientResult.user) );
                 window.location.href = "/";
             } else {
                 setMessage(clientResult.message);
@@ -300,16 +296,16 @@ export default function LoginPage() {
                             )}
 
                             <button
-    type="submit"
-    disabled={loading}
-    className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-[#c85a32] disabled:cursor-not-allowed disabled:opacity-60"
->
-    {loading
-        ? "Đang đăng nhập..."
-        : mode === "login"
-            ? "Đăng nhập"
-            : "Đăng ký tài khoản"}
-</button>
+                                type="submit"
+                                disabled={loading}
+                                className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-[#c85a32] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {loading
+                                    ? "Đang đăng nhập..."
+                                    : mode === "login"
+                                        ? "Đăng nhập"
+                                        : "Đăng ký tài khoản"}
+                            </button>
                         </form>
 
                         <div className="my-6 flex items-center gap-3">
