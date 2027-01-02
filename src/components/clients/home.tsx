@@ -15,11 +15,11 @@ type Product = {
 const categories = [
   "Tất cả",
   "Set quà yến",
-  "Giỏ bánh kẹo & Quà biếu",
-  "Bánh kẹo - Snack",
-  "Gia vị & Nấu ăn",
-  "Đồ uống & Sữa",
-  "Gạo & Thực phẩm khô",
+  "Yến Tinh Chế",
+  "Yến Chưng Sẵn",
+  "Yến Thô ",
+  "Chân Tổ Yến",
+  "Yến Tươi",
 ];
 
 const products: Product[] = [
@@ -325,13 +325,12 @@ export default function Home({
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-zinc-900">
-
       {/* BANNER */}
       <section className="mx-auto max-w-7xl px-3 py-8 sm:px-6 lg:px-8">
         <div className="grid items-center gap-5 rounded-2xl border border-[#f5d2bf] bg-[#fdf6f2] p-4 sm:gap-6 sm:p-10 lg:grid-cols-2">
           <div>
             <p className="text-xs font-bold text-[#c85a32]">
-              GIAO NHANH TRONG 2 GIỜ
+              Giao nhanh trong 2 giờ · Đủ đầy mỗi ngày
             </p>
 
             <h1 className="mt-3 text-3xl font-bold sm:text-5xl">
@@ -341,8 +340,7 @@ export default function Home({
             </h1>
 
             <p className="mt-4 text-sm text-zinc-600">
-              Hộp quà yến sào sang trọng, món quà ý nghĩa dành tặng gia đình,
-              người thân và đối tác.
+              Hộp quà yến sào sang trọng, kết hợp cùng táo đỏ và các sản phẩm bổ dưỡng. Món quà ý nghĩa dành tặng gia đình, người thân và đối tác trong dịp Tết sum vầy.
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2 sm:gap-3">
@@ -356,11 +354,9 @@ export default function Home({
             </div>
           </div>
 
-          <img
-            src="/images/banner/yen2.jpg"
-            alt="Quà Tết"
-            className="aspect-[4/3] w-full rounded-xl object-cover"
-          />
+          <div className="aspect-[4/3] overflow-hidden rounded-xl bg-white shadow-sm sm:aspect-[5/4] sm:rounded-2xl">
+            <img src="/images/banner/yen2.jpg" alt="Quà Tết" className="h-full w-full scale-110 object-cover object-[center_100%]" />
+          </div>
         </div>
       </section>
 
@@ -392,13 +388,13 @@ export default function Home({
         },
         {
           id: "section-gifts",
-          title: "Giỏ bánh kẹo & Quà biếu",
+          title: "Yến Tinh Chế",
           desc: "Gói sẵn chỉn chu, đầy ắp bánh kẹo và trà thơm.",
           items: gifts,
         },
         {
           id: "section-groceries",
-          title: "Hàng tạp hóa thiết yếu",
+          title: "Yến Thô",
           desc: "Bánh kẹo, gia vị, đồ uống, sữa, gạo và thực phẩm khô.",
           items: groceries,
         },
@@ -892,18 +888,11 @@ export default function Home({
                     </span>
                   </div>
 
-                  <button
-                    onClick={finishOrder}
-                    disabled={cart.length === 0}
-                    className="w-full rounded-full bg-[#c85a32] py-3.5 text-sm font-bold text-white transition hover:bg-[#a84724] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
+                  <button onClick={finishOrder} disabled={cart.length === 0}  className="w-full rounded-full bg-[#c85a32] py-3.5 text-sm font-bold text-white transition hover:bg-[#a84724] disabled:cursor-not-allowed disabled:opacity-50">
                     Xác nhận đặt hàng
                   </button>
 
-                  <button
-                    onClick={() => setCartStep("cart")}
-                    className="mt-2 w-full rounded-full border border-zinc-200 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
-                  >
+                  <button onClick={() => setCartStep("cart")} className="mt-2 w-full rounded-full border border-zinc-200 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50" >
                     Quay lại giỏ hàng
                   </button>
                 </div>
@@ -914,22 +903,14 @@ export default function Home({
             {cartStep === "success" && (
               <div className="flex flex-1 flex-col items-center justify-center px-5 text-center">
                 <div className="text-5xl text-green-600">✓</div>
-
                 <h3 className="mt-5 text-xl font-bold">
                   Đặt hàng thành công!
                 </h3>
-
                 <p className="mt-2 text-sm text-zinc-500">
                   Cảm ơn bạn đã mua hàng.
                 </p>
-
-                <button
-                  onClick={() => {
-                    setCartOpen(false);
-                    setCartStep("cart");
-                  }}
-                  className="mt-6 rounded-full bg-[#c85a32] px-6 py-3 font-bold text-white"
-                >
+                <button onClick={() => { setCartOpen(false); setCartStep("cart"); }}
+                  className="mt-6 rounded-full bg-[#c85a32] px-6 py-3 font-bold text-white"  >
                   Tiếp tục mua sắm
                 </button>
               </div>

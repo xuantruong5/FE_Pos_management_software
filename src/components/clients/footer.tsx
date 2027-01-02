@@ -11,7 +11,7 @@ export default function Footer() {
             Giới thiệu
           </h3>
           <p className="text-sm leading-6 text-zinc-600">
-            YẾN NHÀ OANH - Chuyên cung cấp các sản phẩm
+            YẾN SÀO KIỀU OANH - Chuyên cung cấp các sản phẩm
             yến sào cao cấp, set quà yến và các sản phẩm
             chất lượng. Mang đến những món quà sức khỏe,
             trao gửi yêu thương đến gia đình và người thân.
@@ -72,7 +72,7 @@ export default function Footer() {
 
           <div className="space-y-3 text-sm leading-6 text-zinc-600">
             <p className="font-medium text-zinc-700">
-              YẾN NHÀ OANH
+              YẾN SÀO KIỀU OANH
             </p>
 
             <div className="flex items-start gap-2">
@@ -113,7 +113,7 @@ export default function Footer() {
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-zinc-800">
-                Yến nhà Oanh
+                YẾN SÀO KIỀU OANH
               </span>
               <span className="text-xs text-zinc-500">
                 Theo dõi chúng tôi
@@ -130,7 +130,7 @@ export default function Footer() {
       {/* COPYRIGHT */}
       <div className="border-t border-zinc-200">
         <div className="mx-auto max-w-7xl px-4 py-5 text-center text-xs leading-5 text-zinc-500 sm:px-6 sm:text-sm lg:px-8">
-          Copyright © {new Date().getFullYear()} Yến Nhà Oanh.
+          Copyright © {new Date().getFullYear()} YẾN SÀO KIỀU OANH
           All rights reserved.
         </div>
       </div>

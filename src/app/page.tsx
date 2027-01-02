@@ -1159,6 +1159,7 @@ import { useEffect, useState } from "react";
 import Header from "@/components/clients/header";
 import Home from "@/components/clients/home";
 import Footer from "@/components/clients/footer";
+import FloatingContact from "@/components/clients/floating-contact";
 type CartItem = {
     id: string;
     qty: number;
@@ -1243,9 +1244,9 @@ export default function Page() {
                     setCartStep={setCartStep}
                 />
             </main>
-
             <Footer />
-
+            {/* Thanh liên hệ cố định bên phải */}
+            <FloatingContact accountType={accountType} />
         </div>
     );
 }
