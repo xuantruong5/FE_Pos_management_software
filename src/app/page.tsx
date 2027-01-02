@@ -9,7 +9,7 @@ type Product = {
   id: string;
   name: string;
   category: string;
-  section: "gift" | "grocery";
+  section: "bird-nest" | "gift" | "grocery";
   price: number;
   image: string;
   desc: string;
@@ -32,6 +32,7 @@ type CartStep = "cart" | "checkout" | "success";
 
 const categories = [
   "Tất cả",
+  "Set quà yến",
   "Giỏ bánh kẹo & Quà biếu",
   "Bánh kẹo - Snack",
   "Gia vị & Nấu ăn",
@@ -40,6 +41,47 @@ const categories = [
 ];
 
 const products: Product[] = [
+  {
+    id: "yen-01",
+    name: "Set Quà Yến Sào Cao Cấp",
+    category: "Set quà yến",
+    section: "bird-nest",
+    price: 1200000,
+    image: "https://quaqueviet.vn/upload/imgproduct/hop-qua-tang-yen-sao-thuong-hang.png",
+    desc: "Set quà yến sào cao cấp, thiết kế sang trọng, thích hợp làm quà biếu gia đình và đối tác.",
+    contents: ["Yến chưng", "Táo đỏ", "Hạt sen", "Hộp quà cao cấp"],
+  },
+  {
+    id: "yen-02",
+    name: "Set Quà Yến Sào Cao Cấp",
+    category: "Set quà yến",
+    section: "bird-nest",
+    price: 1200000,
+    image: "/images/banner/yen2.jpg",
+    desc: "Set quà yến sào cao cấp, thiết kế sang trọng, thích hợp làm quà biếu gia đình và đối tác.",
+    contents: ["Yến chưng", "Táo đỏ", "Hạt sen", "Hộp quà cao cấp"],
+  },
+  {
+    id: "yen-03",
+    name: "Set Quà Yến Sào Cao Cấp",
+    category: "Set quà yến",
+    section: "bird-nest",
+    price: 1200000,
+    image: "/images/banner/yen.jpg",
+    desc: "Set quà yến sào cao cấp, thiết kế sang trọng, thích hợp làm quà biếu gia đình và đối tác.",
+    contents: ["Yến chưng", "Táo đỏ", "Hạt sen", "Hộp quà cao cấp"],
+  },
+  {
+    id: "yen-04",
+    name: "Set Quà Yến Sào Cao Cấp",
+    category: "Set quà yến",
+    section: "bird-nest",
+    price: 1200000,
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6wNlmZYrv68lBIOV0PfVT0oPu2BeglmufbA2qRMPd5_fF0kdjS1p54jPV&s=10",
+    desc: "Set quà yến sào cao cấp, thiết kế sang trọng, thích hợp làm quà biếu gia đình và đối tác.",
+    contents: ["Yến chưng", "Táo đỏ", "Hạt sen", "Hộp quà cao cấp"],
+  },
+
   {
     id: "gq-01",
     name: "Giỏ Bánh Tết Sum Vầy",
@@ -290,7 +332,7 @@ export default function Home() {
       return matchCategory && matchSearch;
     });
   }, [activeCategory, search]);
-
+  const birdNestProducts = filtered.filter((product) => product.section === "bird-nest");
   const gifts = filtered.filter((product) => product.section === "gift");
   const groceries = filtered.filter((product) => product.section === "grocery");
 
@@ -391,15 +433,8 @@ export default function Home() {
   };
 
   const renderProduct = (product: Product) => (
-    <article
-      key={product.id}
-      className="group min-w-0"
-    >
-      <button
-        type="button"
-        onClick={() => openProduct(product)}
-        className="block w-full text-left"
-      >
+    <article key={product.id} className="group min-w-0" >
+      <button type="button" onClick={() => openProduct(product)} className="block w-full text-left" >
         <div className="aspect-square sm:aspect-[4/3] overflow-hidden rounded-xl sm:rounded-2xl bg-zinc-100">
           <img
             src={product.image}
@@ -430,22 +465,15 @@ export default function Home() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-zinc-900">
-
       {/* HEADER */}
       <header className="sticky top-0 z-40 border-b border-zinc-100 bg-white/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-
           <div className="flex h-16 items-center justify-between gap-2 sm:h-20 sm:gap-4">
-
             {/* LOGO */}
-            <a
-              href="#home"
-              className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5"
-            >
+            <a href="#home" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c85a32] text-white sm:h-10 sm:w-10 sm:rounded-2xl">
                 <ShoppingBasket className="h-5 w-5" />
               </span>
-
               <span className="min-w-0">
                 <strong className="block whitespace-nowrap text-sm leading-none sm:text-lg">
                   Bách Hóa Xuân Mai
@@ -456,11 +484,10 @@ export default function Home() {
                 </small>
               </span>
             </a>
-
             {/* NAVIGATION */}
             <nav className="hidden items-center gap-5 text-sm font-medium text-zinc-600 lg:flex xl:gap-8">
-              <a href="#section-gifts" className="transition hover:text-[#c85a32]">
-                Giỏ bánh quà
+              <a href="#section-bird-nest" className="transition hover:text-[#c85a32]">
+                Set quà Tết
               </a>
 
               <a href="#section-groceries" className="transition hover:text-[#c85a32]">
@@ -530,91 +557,81 @@ export default function Home() {
 
       {/* MAIN */}
       <main id="home">
-
         {/* BANNER */}
         <section className="mx-auto max-w-7xl px-3 pb-7 pt-5 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8 lg:py-10">
           <div className="grid items-center gap-6 rounded-2xl border border-[#f5d2bf] bg-[#fdf6f2] p-5 sm:gap-8 sm:rounded-[32px] sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
-
             <div className="space-y-4 sm:space-y-5 lg:col-span-6">
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#c85a32] sm:text-xs">
                 Giao nhanh trong 2 giờ · Đủ đầy mỗi ngày
               </p>
-
               <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                 Yến sào cao cấp,
+                Yến sào cao cấp,
                 <br />
                 Trao quà Tết đoàn viên.
               </h1>
-
               <p className="max-w-lg text-sm leading-relaxed text-zinc-600 sm:text-base">
                 Hộp quà yến sào sang trọng, kết hợp cùng táo đỏ và các sản phẩm
                 bổ dưỡng. Món quà ý nghĩa dành tặng gia đình, người thân và
                 đối tác trong dịp Tết sum vầy.
               </p>
-
               <div className="flex flex-wrap gap-2.5 pt-1 sm:gap-3 sm:pt-2">
-                <a
-                  href="#section-gifts"
-                  className="rounded-full bg-[#c85a32] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#a84724] sm:px-7 sm:py-3.5 sm:text-sm"
-                >
+                <a href="#section-bird-nest" className="rounded-full bg-[#c85a32] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#a84724] sm:px-7 sm:py-3.5 sm:text-sm" >
                   Khám phá giỏ quà Tết
                 </a>
-
-                <a
-                  href="#section-groceries"
-                  className="rounded-full border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-zinc-900 transition hover:border-[#c85a32] sm:px-7 sm:py-3.5 sm:text-sm"
-                >
+                <a href="#section-groceries" className="rounded-full border border-zinc-200 bg-white px-4 py-3 text-xs font-semibold text-zinc-900 transition hover:border-[#c85a32] sm:px-7 sm:py-3.5 sm:text-sm" >
                   Mua sắm ngay
                 </a>
               </div>
             </div>
-
             <div className="lg:col-span-6">
               <div className="aspect-[4/3] overflow-hidden rounded-xl bg-white shadow-sm sm:aspect-[5/4] sm:rounded-2xl">
-                <img
-                  src="/images/banner/yen2.jpg"
-                  alt="Giỏ bánh kẹo và tạp hóa"
-                  className="h-full w-full object-cover object-[center_100%] scale-110"
-                />
+                <img src="/images/banner/yen2.jpg" alt="Giỏ bánh kẹo và tạp hóa" className="h-full w-full object-cover object-[center_100%] scale-110" />
               </div>
             </div>
           </div>
         </section>
-
         {/* CATEGORY */}
         <section className="sticky top-[112px] z-30 border-b border-zinc-100 bg-white/95 py-3 backdrop-blur-md sm:top-20 sm:py-3.5">
           <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-3 sm:gap-2.5 sm:px-6 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setActiveCategory(category)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${activeCategory === category
-                  ? "border-[#c85a32] bg-[#c85a32] text-white"
-                  : "border-zinc-200 bg-white text-zinc-600 hover:border-[#c85a32] hover:text-[#c85a32]"
-                  }`}
-              >
+              <button key={category} type="button" onClick={() => setActiveCategory(category)}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${activeCategory === category ? "border-[#c85a32] bg-[#c85a32] text-white" : "border-zinc-200 bg-white text-zinc-600 hover:border-[#c85a32] hover:text-[#c85a32]"}`} >
                 {category}
               </button>
             ))}
           </div>
         </section>
 
+        <section id="section-bird-nest" className="mx-auto max-w-7xl scroll-mt-36 px-3 py-9 sm:scroll-mt-32 sm:px-6 sm:py-12 lg:px-8">
+          <div className="mb-5 sm:mb-8">
+            <h2 className="text-xl font-bold sm:text-3xl">
+              Set quà yến cao cấp
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
+              Món quà sức khỏe tinh tế, trao gửi yêu thương và lời chúc an lành
+            </p>
+          </div>
+
+          {birdNestProducts.length > 0 ? (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+              {birdNestProducts.map(renderProduct)}
+            </div>
+          ) : (
+            <p className="py-5 text-center text-sm text-zinc-500">
+              Hiện chưa có set quà yến phù hợp.
+            </p>
+          )}
+        </section>
         {/* GIFTS */}
-        <section
-          id="section-gifts"
-          className="mx-auto max-w-7xl scroll-mt-36 px-3 py-9 sm:scroll-mt-32 sm:px-6 sm:py-12 lg:px-8"
-        >
+        <section id="section-gifts" className="mx-auto max-w-7xl scroll-mt-36 px-3 py-9 sm:scroll-mt-32 sm:px-6 sm:py-12 lg:px-8" >
           <div className="mb-5 sm:mb-8">
             <h2 className="text-xl font-bold sm:text-3xl">
               Giỏ bánh kẹo & Quà biếu
             </h2>
-
             <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
               Gói sẵn chỉn chu, đầy ắp bánh kẹo và trà thơm
             </p>
           </div>
-
           {gifts.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
               {gifts.map(renderProduct)}
@@ -627,10 +644,7 @@ export default function Home() {
         </section>
 
         {/* PROMOTION */}
-        <section
-          id="section-offers"
-          className="mx-auto max-w-7xl scroll-mt-36 px-3 py-3 sm:scroll-mt-32 sm:px-6 sm:py-4 lg:px-8"
-        >
+        <section id="section-offers" className="mx-auto max-w-7xl scroll-mt-36 px-3 py-3 sm:scroll-mt-32 sm:px-6 sm:py-4 lg:px-8" >
           <div className="flex flex-col justify-between gap-5 rounded-2xl border border-[#e5ece7] bg-[#f4f7f5] p-5 sm:gap-6 sm:rounded-3xl sm:p-10 md:flex-row md:items-center">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#4a6b53] sm:text-xs">
