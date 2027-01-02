@@ -1,7 +1,9 @@
 
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCircle2, Search, ShoppingBasket, ShoppingBag, X, Minus, Plus,} from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Search, ShoppingBasket, ShoppingBag, X, Minus, Plus, LogIn, MessageCircle, MessagesSquare, } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { getToken } from "@/lib/auth";
 
 type Product = {
   id: string;
@@ -152,9 +154,10 @@ const products: Product[] = [
   },
 ];
 
-const formatVND = (amount: number) =>new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND",}).format(amount);
+const formatVND = (amount: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", }).format(amount);
 const CART_STORAGE_KEY = "tap-hoa-co-ba-cart";
 export default function Home() {
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [search, setSearch] = useState("");
 
@@ -175,12 +178,22 @@ export default function Home() {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [checkout, setCheckout] = useState<Checkout>({
-    name: "",
-    phone: "",
-    address: "",
-    payment: "COD",
-  });
+  const [checkout, setCheckout] = useState<Checkout>({ name: "", phone: "", address: "", payment: "COD", });
+
+
+  type AccountType = "client" | "system_user" | null;
+  const [accountType, setAccountType] = useState<AccountType>(null);
+  useEffect(() => {
+    const systemToken = localStorage.getItem("system_token");
+    const clientToken = localStorage.getItem("token");
+    if (systemToken) {
+      setAccountType("system_user");
+    } else if (clientToken) {
+      setAccountType("client");
+    } else {
+      setAccountType(null);
+    }
+  }, []);
 
   // Đọc giỏ hàng từ localStorage khi mở trang
   useEffect(() => {
@@ -435,11 +448,11 @@ export default function Home() {
 
               <span className="min-w-0">
                 <strong className="block whitespace-nowrap text-sm leading-none sm:text-lg">
-                  Tạp Hóa Cô Ba
+                  Bách Hóa Xuân Mai 
                 </strong>
 
                 <small className="mt-1 hidden text-[11px] text-zinc-500 sm:block">
-                  Tạp hóa & Giỏ bánh kẹo
+                  Set Quà & Yến Chưng
                 </small>
               </span>
             </a>
@@ -473,37 +486,44 @@ export default function Home() {
                 />
               </label>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setCartOpen(true);
-                  setCartStep("cart");
-                }}
-                className="relative flex shrink-0 items-center gap-2 rounded-full bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[#c85a32] sm:px-4"
-              >
+              <button type="button" onClick={() => { setCartOpen(true); setCartStep("cart"); }} className="relative flex shrink-0 items-center gap-2 rounded-full bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[#c85a32] sm:px-4" >
                 <ShoppingBag className="h-4 w-4" />
-
                 <span className="hidden sm:inline">
                   Giỏ hàng
                 </span>
-
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-zinc-900">
                   {itemCount}
                 </span>
               </button>
+
+              {accountType === "client" && (
+                <button type="button" onClick={() => router.push("/chat/client")}  className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" >
+                  <MessageCircle className="h-4 w-4" />
+                  Nhắn tin tư vấn
+                </button>
+              )}
+              {accountType === "system_user" && (
+                <button type="button" onClick={() => router.push("/chat/admin")} className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" >
+                  <MessageCircle className="h-4 w-4 transition-transform group-hover:scale-110" />
+                  <span>Tin Nhắn Khách Hàng </span>
+                </button>
+              )}
+
+              {accountType === null && (
+                <button type="button" onClick={() => router.push("/auth/Client/login")}
+                  className="group flex shrink-0 items-center gap-2 rounded-full border border-[#c85a32] bg-[#c85a32] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#a84724] hover:shadow-md active:scale-95 sm:px-5" >
+                  <LogIn className="h-4 w-4" />
+                  Đăng nhập
+                </button>
+              )}
+
+   
             </div>
           </div>
-
           {/* MOBILE SEARCH */}
           <label className="relative block pb-3 sm:hidden">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm gạo, sữa, giỏ bánh..."
-              className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#d96f43] focus:bg-white"
-            />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm gạo, sữa, giỏ bánh..." className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#d96f43] focus:bg-white" />
           </label>
         </div>
       </header>
@@ -568,11 +588,10 @@ export default function Home() {
                 key={category}
                 type="button"
                 onClick={() => setActiveCategory(category)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${
-                  activeCategory === category
-                    ? "border-[#c85a32] bg-[#c85a32] text-white"
-                    : "border-zinc-200 bg-white text-zinc-600 hover:border-[#c85a32] hover:text-[#c85a32]"
-                }`}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:px-4 sm:text-sm ${activeCategory === category
+                  ? "border-[#c85a32] bg-[#c85a32] text-white"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-[#c85a32] hover:text-[#c85a32]"
+                  }`}
               >
                 {category}
               </button>
@@ -906,9 +925,8 @@ export default function Home() {
 
                 {promoMessage && (
                   <p
-                    className={`text-xs ${
-                      promoApplied ? "text-[#4a6b53]" : "text-red-500"
-                    }`}
+                    className={`text-xs ${promoApplied ? "text-[#4a6b53]" : "text-red-500"
+                      }`}
                   >
                     {promoMessage}
                   </p>
@@ -1033,11 +1051,10 @@ export default function Home() {
                   ).map((method) => (
                     <label
                       key={method}
-                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${
-                        checkout.payment === method
-                          ? "border-[#c85a32] bg-orange-50"
-                          : "border-zinc-200"
-                      }`}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition ${checkout.payment === method
+                        ? "border-[#c85a32] bg-orange-50"
+                        : "border-zinc-200"
+                        }`}
                     >
                       <input
                         type="radio"
