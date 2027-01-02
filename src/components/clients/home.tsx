@@ -1,6 +1,6 @@
 
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 type Product = {
   id: string;
   name: string;
@@ -204,15 +204,7 @@ type HomeProps = {
   setCartStep: (value: CartStep) => void;
 };
 
-export default function Home({
-  search,
-  cart,
-  setCart,
-  cartOpen,
-  setCartOpen,
-  cartStep,
-  setCartStep,
-}: HomeProps) {
+export default function Home({ search, cart, setCart, cartOpen, setCartOpen, cartStep, setCartStep, }: HomeProps) {
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [modalQty, setModalQty] = useState(1);
@@ -228,18 +220,11 @@ export default function Home({
 
   const filtered = products.filter((product) => {
     const matchCategory = activeCategory === "Tất cả" || product.category === activeCategory;
-    const matchSearch =
-      !search.trim() ||
-      `${product.name} ${product.desc}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
-
+    const matchSearch = !search.trim() || `${product.name} ${product.desc}`.toLowerCase().includes(search.trim().toLowerCase());
     return matchCategory && matchSearch;
   });
 
-  const birdNestProducts = filtered.filter(
-    (product) => product.section === "bird-nest"
-  );
+  const birdNestProducts = filtered.filter((product) => product.section === "bird-nest");
   const gifts = filtered.filter((product) => product.section === "gift");
   const groceries = filtered.filter((product) => product.section === "grocery");
 
@@ -317,11 +302,31 @@ export default function Home({
   // Thông báo
   const showToast = (message: string) => {
     setToast(message);
-
     if (toastTimer.current) clearTimeout(toastTimer.current);
-
     toastTimer.current = setTimeout(() => setToast(""), 2000);
   };
+  // Tự động cuộn slider
+  const sliderRefs = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    const timers: ReturnType<typeof setInterval>[] = [];
+    sliderRefs.current.forEach((slider) => {
+      if (!slider) return;
+      const timer = setInterval(() => {
+        const maxScroll = slider.scrollWidth - slider.clientWidth;
+        if (maxScroll <= 0) return;
+        if (slider.scrollLeft >= maxScroll - 10) {
+          slider.scrollTo({ left: 0, behavior: "smooth", });
+        } else {
+          slider.scrollBy({
+            left: slider.clientWidth * 0.8,
+            behavior: "smooth",
+          });
+        }
+      }, 3000);
+      timers.push(timer);
+    });
+    return () => timers.forEach(clearInterval);
+  }, [filtered]);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-zinc-900">
@@ -364,9 +369,7 @@ export default function Home({
       <section className="sticky top-0 z-30 border-b bg-white/95 py-3">
         <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-3 sm:px-6">
           {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
+            <button key={category} onClick={() => setActiveCategory(category)}
               className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${activeCategory === category
                 ? "border-[#c85a32] bg-[#c85a32] text-white"
                 : "border-zinc-200 text-zinc-600"
@@ -382,65 +385,53 @@ export default function Home({
       {[
         {
           id: "section-bird-nest",
-          title: "Set quà yến cao cấp",
+          title: "Set yến cao cấp",
           desc: "Món quà sức khỏe tinh tế, trao gửi yêu thương.",
           items: birdNestProducts,
         },
         {
           id: "section-gifts",
-          title: "Yến Tinh Chế",
-          desc: "Gói sẵn chỉn chu, đầy ắp bánh kẹo và trà thơm.",
+          title: "Sản Phẩm Nổi Bật ",
+          desc: "Khám phá những sản phẩm yến sào được tuyển chọn kỹ lưỡng, chất lượng và giàu giá trị dinh dưỡng.",
           items: gifts,
         },
         {
           id: "section-groceries",
-          title: "Yến Thô",
-          desc: "Bánh kẹo, gia vị, đồ uống, sữa, gạo và thực phẩm khô.",
+          title: "Sản Phẩm Bán Chạy",
+          desc: "Những sản phẩm yến sào được khách hàng yêu thích và tin tưởng lựa chọn.",
           items: groceries,
         },
       ].map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          className="mx-auto max-w-7xl scroll-mt-36 px-3 py-9 sm:px-6 lg:px-8"
-        >
-          <h2 className="text-xl font-bold sm:text-3xl">{section.title}</h2>
-          <p className="mb-6 mt-1 text-sm text-zinc-500">{section.desc}</p>
-
+        <section key={section.id} id={section.id} className="mx-auto max-w-7xl scroll-mt-36 px-3 py-9 sm:px-6 lg:px-8" >
+          <div className="mb-7 text-center">
+            <h2 className="text-xl font-bold text-[#c85a32] sm:text-3xl">
+              {section.title}
+            </h2>
+            <p className="mt-2 text-sm text-zinc-500">
+              {section.desc}
+            </p>
+            <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#c85a32]" />
+          </div>
           {section.items.length === 0 ? (
             <p className="py-5 text-center text-sm text-zinc-500">
               Không tìm thấy sản phẩm phù hợp.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            <div ref={(el) => { sliderRefs.current[ [ "section-bird-nest", "section-gifts", "section-groceries", ].indexOf(section.id) ] = el; }}
+              className="product-slider" >
               {section.items.map((product) => (
-                <article key={product.id}>
-                  <button
-                    onClick={() => {
-                      setSelectedProduct(product);
-                      setModalQty(1);
-                    }}
-                    className="w-full text-left"
-                  >
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="aspect-square w-full rounded-xl object-cover"
-                    />
-                    <h3 className="mt-3 font-bold">{product.name}</h3>
+                <article key={product.id} className="product-slider-item">
+                  <button onClick={() => {  setSelectedProduct(product); setModalQty(1);}} className="w-full text-left" >
+                    <img  src={product.image} alt={product.name} className="aspect-square w-full rounded-xl object-cover" />
+                    <h3 className="mt-3 font-bold">
+                      {product.name}
+                    </h3>
                   </button>
-
                   <p className="mt-2 font-bold text-[#c85a32]">
                     {formatVND(product.price)}
                   </p>
-
-                  <button
-                    onClick={() => {
-                      addToCart(product);
-                      showToast("Đã thêm vào giỏ hàng");
-                    }}
-                    className="mt-3 w-full rounded-full border px-3 py-2 text-sm font-semibold"
-                  >
+                  <button onClick={() => {  addToCart(product); showToast("Đã thêm vào giỏ hàng"); }}
+                    className="mt-3 w-full rounded-full border px-3 py-2 text-sm font-semibold" >
                     Thêm vào giỏ hàng
                   </button>
                 </article>
@@ -458,13 +449,7 @@ export default function Home({
               <h2 className="text-xl font-bold">{selectedProduct.name}</h2>
               <button onClick={() => setSelectedProduct(null)}>✕</button>
             </div>
-
-            <img
-              src={selectedProduct.image}
-              alt={selectedProduct.name}
-              className="mt-5 max-h-72 w-full rounded-xl object-cover"
-            />
-
+            <img src={selectedProduct.image} alt={selectedProduct.name} className="mt-5 max-h-72 w-full rounded-xl object-cover" />
             <p className="mt-4 text-sm text-zinc-600">{selectedProduct.desc}</p>
 
             {selectedProduct.contents && (
@@ -888,7 +873,7 @@ export default function Home({
                     </span>
                   </div>
 
-                  <button onClick={finishOrder} disabled={cart.length === 0}  className="w-full rounded-full bg-[#c85a32] py-3.5 text-sm font-bold text-white transition hover:bg-[#a84724] disabled:cursor-not-allowed disabled:opacity-50">
+                  <button onClick={finishOrder} disabled={cart.length === 0} className="w-full rounded-full bg-[#c85a32] py-3.5 text-sm font-bold text-white transition hover:bg-[#a84724] disabled:cursor-not-allowed disabled:opacity-50">
                     Xác nhận đặt hàng
                   </button>
 
