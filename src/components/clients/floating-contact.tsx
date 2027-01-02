@@ -87,39 +87,20 @@ export default function FloatingContact({
             </div>
 
             {showPhone && (
-                <div
-                    className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4"
-                    onClick={() => setShowPhone(false)}
-                >
-                    <div
-                        className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setShowPhone(false)}>
+                    <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()} >
                         <Phone className="mx-auto mb-3 h-10 w-10 text-red-600" />
-
                         <h3 className="text-lg font-bold text-zinc-900">
                             Liên hệ với chúng tôi
                         </h3>
-
-                        <a
-                            href={`tel:${phone}`}
-                            className="my-4 block text-2xl font-bold text-blue-600"
-                        >
+                        <a href={`tel:${phone}`} className="my-4 block text-2xl font-bold text-blue-600" >
                             {phone}
                         </a>
-
-                        <a
-                            href={`tel:${phone}`}
-                            className="block rounded-xl bg-green-600 py-3 font-semibold text-white hover:bg-green-700"
-                        >
+                        <a href={`tel:${phone}`} className="block rounded-xl bg-green-600 py-3 font-semibold text-white hover:bg-green-700" >
                             <Phone className="mr-2 inline h-4 w-4" />
                             Gọi ngay
                         </a>
-
-                        <button
-                            onClick={() => setShowPhone(false)}
-                            className="mt-3 w-full rounded-xl bg-zinc-100 py-3 text-sm font-medium text-zinc-700"
-                        >
+                        <button onClick={() => setShowPhone(false)} className="mt-3 w-full rounded-xl bg-zinc-100 py-3 text-sm font-medium text-zinc-700" >
                             Đóng
                         </button>
                     </div>
