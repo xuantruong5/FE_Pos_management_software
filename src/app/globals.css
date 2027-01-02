@@ -759,12 +759,19 @@
 
 /* Danh sách sản phẩm tự động chạy ngang */
 .product-slider {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 48px) / 4);
   gap: 16px;
+
+  width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+
   scroll-behavior: smooth;
-  scrollbar-width: none;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .product-slider::-webkit-scrollbar {
@@ -772,19 +779,20 @@
 }
 
 .product-slider-item {
-  flex: 0 0 calc((100% - 48px) / 4);
+  width: 100%;
   min-width: 0;
   scroll-snap-align: start;
 }
 
 @media (max-width: 1024px) {
-  .product-slider-item {
-    flex: 0 0 calc((100% - 32px) / 3);
+  .product-slider {
+    grid-auto-columns: calc((100% - 32px) / 3);
   }
 }
 
 @media (max-width: 640px) {
-  .product-slider-item {
-    flex: 0 0 calc((100% - 12px) / 2);
+  .product-slider {
+    grid-auto-columns: calc((100% - 12px) / 2);
+    gap: 12px;
   }
 }

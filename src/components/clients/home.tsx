@@ -60,6 +60,7 @@ const products: Product[] = [
     image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6wNlmZYrv68lBIOV0PfVT0oPu2BeglmufbA2qRMPd5_fF0kdjS1p54jPV&s=10",
     desc: "Set quà yến sào cao cấp.",
   },
+
   {
     id: "gq-01",
     name: "Giỏ Bánh Tết Sum Vầy",
@@ -312,20 +313,19 @@ export default function Home({ search, cart, setCart, cartOpen, setCartOpen, car
     sliderRefs.current.forEach((slider) => {
       if (!slider) return;
       const timer = setInterval(() => {
+        const firstItem = slider.querySelector(".product-slider-item") as HTMLElement | null;
+        if (!firstItem) return;
+        const gap = parseFloat(getComputedStyle(slider).columnGap) || 0;
+        const step = firstItem.offsetWidth + gap;
         const maxScroll = slider.scrollWidth - slider.clientWidth;
-        if (maxScroll <= 0) return;
-        if (slider.scrollLeft >= maxScroll - 10) {
+        if (maxScroll <= 1) return;
+        if (slider.scrollLeft >= maxScroll - 5) {
           slider.scrollTo({ left: 0, behavior: "smooth", });
-        } else {
-          slider.scrollBy({
-            left: slider.clientWidth * 0.8,
-            behavior: "smooth",
-          });
-        }
+        } else { slider.scrollBy({ left: Math.min(step, maxScroll - slider.scrollLeft), behavior: "smooth", }); }
       }, 3000);
       timers.push(timer);
     });
-    return () => timers.forEach(clearInterval);
+    return () => { timers.forEach(clearInterval); };
   }, [filtered]);
 
   return (
@@ -417,12 +417,12 @@ export default function Home({ search, cart, setCart, cartOpen, setCartOpen, car
               Không tìm thấy sản phẩm phù hợp.
             </p>
           ) : (
-            <div ref={(el) => { sliderRefs.current[ [ "section-bird-nest", "section-gifts", "section-groceries", ].indexOf(section.id) ] = el; }}
+            <div ref={(el) => { sliderRefs.current[["section-bird-nest", "section-gifts", "section-groceries",].indexOf(section.id)] = el; }}
               className="product-slider" >
               {section.items.map((product) => (
                 <article key={product.id} className="product-slider-item">
-                  <button onClick={() => {  setSelectedProduct(product); setModalQty(1);}} className="w-full text-left" >
-                    <img  src={product.image} alt={product.name} className="aspect-square w-full rounded-xl object-cover" />
+                  <button onClick={() => { setSelectedProduct(product); setModalQty(1); }} className="w-full text-left" >
+                    <img src={product.image} alt={product.name} className="aspect-square w-full rounded-xl object-cover" />
                     <h3 className="mt-3 font-bold">
                       {product.name}
                     </h3>
@@ -430,7 +430,7 @@ export default function Home({ search, cart, setCart, cartOpen, setCartOpen, car
                   <p className="mt-2 font-bold text-[#c85a32]">
                     {formatVND(product.price)}
                   </p>
-                  <button onClick={() => {  addToCart(product); showToast("Đã thêm vào giỏ hàng"); }}
+                  <button onClick={() => { addToCart(product); showToast("Đã thêm vào giỏ hàng"); }}
                     className="mt-3 w-full rounded-full border px-3 py-2 text-sm font-semibold" >
                     Thêm vào giỏ hàng
                   </button>
