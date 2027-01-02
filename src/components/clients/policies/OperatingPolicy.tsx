@@ -152,7 +152,7 @@ export default function OperatingPolicy() {
       <div className="px-3 py-5 sm:px-5 sm:py-7 md:px-7 md:py-8 lg:px-9 lg:py-10">
 
         {/* NOTICE */}
-        <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-6 text-amber-900 sm:mb-8 sm:p-4 sm:text-sm">
+        {/* <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-6 text-amber-900 sm:mb-8 sm:p-4 sm:text-sm">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
 
           <p className="min-w-0">
@@ -160,7 +160,7 @@ export default function OperatingPolicy() {
             được diễn giải để khách hàng dễ hiểu. Nội dung này không thay thế
             văn bản pháp luật chính thức hoặc tư vấn pháp lý chuyên sâu.
           </p>
-        </div>
+        </div> */}
 
         {/* TABLE OF CONTENTS */}
         <div className="mb-7 rounded-xl border border-[#f1ddd4] bg-[#fdf8f5] p-3.5 sm:mb-9 sm:rounded-2xl sm:p-5 md:p-6">
@@ -246,17 +246,16 @@ export default function OperatingPolicy() {
         </div>
 
         {/* IMPORTANT NOTICE */}
-        <div className="mt-6 rounded-xl bg-zinc-900 px-4 py-5 text-white sm:mt-8 sm:rounded-2xl sm:px-5 sm:py-6 md:px-6">
-
+        <div className="mt-6 rounded-xl border border-[#f1ddd4] bg-[#fff8f3] px-4 py-5 text-[#573526] shadow-sm sm:mt-8 sm:rounded-2xl sm:px-5 sm:py-6 md:px-6">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#c85a32]" />
 
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold sm:text-base">
+              <h2 className="text-sm font-bold text-[#a84724] sm:text-base">
                 Lưu ý quan trọng
               </h2>
 
-              <p className="mt-2 text-xs leading-6 text-zinc-300 sm:text-sm sm:leading-7">
+              <p className="mt-2 text-xs leading-6 text-[#795b4d] sm:text-sm sm:leading-7">
                 Khi xảy ra tranh chấp, nội dung văn bản pháp luật chính thức,
                 văn bản hướng dẫn của cơ quan nhà nước có thẩm quyền và điều kiện
                 giao dịch đã công bố trên website sẽ được áp dụng để xác định quyền,
