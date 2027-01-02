@@ -89,25 +89,14 @@ export default function Header({
                 <MessageCircle className="h-4 w-4" />
                 <span className="hidden xl:inline">Tin nhắn khách hàng</span>
               </button>
-            )} */}
-
-            {/* LOGIN */}
             {/* ACCOUNT */}
             {accountType === null ? (
-              <button
-                type="button"
-                onClick={() => router.push("/auth/Client/login")}
-                className="flex shrink-0 items-center gap-2 rounded-full border border-[#c85a32] bg-[#c85a32] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#a84724] sm:px-5 sm:text-sm"
-              >
+              <button type="button" onClick={() => router.push("/auth/Client/login")} className="flex shrink-0 items-center gap-2 rounded-full border border-[#c85a32] bg-[#c85a32] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#a84724] sm:px-5 sm:text-sm">
                 <LogIn className="h-4 w-4" />
                 Đăng nhập
               </button>
             ) : (
-              <div
-                title="Tài khoản"
-                aria-label="Tài khoản đã đăng nhập"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-800 sm:h-10 sm:w-10"
-              >
+              <div title="Tài khoản" aria-label="Tài khoản đã đăng nhập"  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-800 sm:h-10 sm:w-10" >
                 <CircleUserRound size={27} strokeWidth={2.5} />
               </div>
             )}
