@@ -1,8 +1,8 @@
 "use client";
 
-import ClientHeader from "@/components/clients/client.hearder";
-import Clientfooter from "@/components/clients/client.footer";
-import ClientSideBar from "@/components/clients/client.sidebar";
+import ClientHeader from "@/components/Pos/client.hearder";
+import Clientfooter from "@/components/Pos/client.footer";
+import ClientSideBar from "@/components/Pos/client.sidebar";
 import Normalsale from "@/components/Pos/NormalSale";
 // import Quicksale from "@/components/Pos/QuickSale";
 import { usePosStore } from "@/store/pos.store";
