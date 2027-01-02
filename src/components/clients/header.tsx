@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Search, ShoppingBasket, ShoppingBag, MessageCircle, LogIn } from "lucide-react";
+import { Search, ShoppingBasket, ShoppingBag, MessageCircle, LogIn, CircleUserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 type AccountType = "client" | "system_user" | null;
 type HeaderProps = {
@@ -34,7 +34,7 @@ export default function Header({
 
             <span className="min-w-0">
               <strong className="block whitespace-nowrap text-sm leading-none sm:text-lg">
-                Yến Nhà Oanh 
+                YẾN SÀO KIỀU OANH
               </strong>
 
               <small className="mt-1 hidden text-[11px] text-zinc-500 sm:block">
@@ -46,15 +46,15 @@ export default function Header({
           {/* NAVIGATION */}
           <nav className="hidden items-center gap-5 text-sm font-medium text-zinc-600 lg:flex xl:gap-8">
             <a href="#section-bird-nest" className="transition hover:text-[#c85a32]">
-              Trang chủ 
+              Trang chủ
             </a>
 
             <a href="#section-groceries" className="transition hover:text-[#c85a32]">
-              Sản Phẩm 
+              Sản Phẩm
             </a>
 
             <a href="#section-offers" className="transition hover:text-[#c85a32]">
-              Giới Thiệu 
+              Giới Thiệu
             </a>
           </nav>
 
@@ -63,7 +63,7 @@ export default function Header({
             {/* SEARCH DESKTOP */}
             <label className="relative hidden w-full max-w-[270px] sm:block">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm sản phẩm..." className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#d96f43] focus:bg-white"/>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm sản phẩm..." className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-[#d96f43] focus:bg-white" />
             </label>
 
             {/* CART */}
@@ -76,28 +76,40 @@ export default function Header({
               </span>
             </button>
             {/* CLIENT CHAT */}
-            {accountType === "client" && (
+            {/* {accountType === "client" && (
               <button type="button" onClick={() => router.push("/chat/client")} className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700">
                 <MessageCircle className="h-4 w-4" />
                 <span className="hidden xl:inline">Nhắn tin tư vấn</span>
               </button>
-            )}
+            )} */}
 
             {/* ADMIN CHAT */}
-            {accountType === "system_user" && (
+            {/* {accountType === "system_user" && (
               <button type="button" onClick={() => router.push("/chat/admin")} className="flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700" >
                 <MessageCircle className="h-4 w-4" />
                 <span className="hidden xl:inline">Tin nhắn khách hàng</span>
               </button>
-            )}
+            )} */}
 
             {/* LOGIN */}
-            {accountType === null && (
-              <button type="button" onClick={() => router.push("/auth/Client/login")}
-                className="group flex shrink-0 items-center gap-2 rounded-full border border-[#c85a32] bg-[#c85a32] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#a84724] sm:px-5 sm:text-sm" >
+            {/* ACCOUNT */}
+            {accountType === null ? (
+              <button
+                type="button"
+                onClick={() => router.push("/auth/Client/login")}
+                className="flex shrink-0 items-center gap-2 rounded-full border border-[#c85a32] bg-[#c85a32] px-3 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#a84724] sm:px-5 sm:text-sm"
+              >
                 <LogIn className="h-4 w-4" />
                 Đăng nhập
               </button>
+            ) : (
+              <div
+                title="Tài khoản"
+                aria-label="Tài khoản đã đăng nhập"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-800 sm:h-10 sm:w-10"
+              >
+                <CircleUserRound size={27} strokeWidth={2.5} />
+              </div>
             )}
           </div>
         </div>
